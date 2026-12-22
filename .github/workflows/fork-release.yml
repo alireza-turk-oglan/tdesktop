@@ -53,7 +53,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           version() {
-            sed -n "s/^$1 *//p" Telegram/build/version | tr -d '\r'
+            sed -n "s/^$1  *//p" Telegram/build/version | tr -d '\r'
           }
 
           LATEST=$(gh api repos/telegramdesktop/tdesktop/releases/latest --jq .tag_name)
