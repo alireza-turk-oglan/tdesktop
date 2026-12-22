@@ -244,6 +244,15 @@ jobs:
       - *nuget
       - *restore
 
+      # The compiler runs out of memory with the default page file.
+      - name: Page file.
+        continue-on-error: true
+        uses: al-cheb/configure-pagefile-action@b158448acc98bbaeed7513afc5c84229405b33ad
+        with:
+          minimum-size: 8GB
+          maximum-size: 20GB
+          disk-root: "C:"
+
       - name: Finish libraries.
         run: |
           set CARGO_INCREMENTAL=0
@@ -292,7 +301,12 @@ jobs:
           -D TDESKTOP_CANARY_COUNTER=${{ github.run_number }} ^
           -D TDESKTOP_FORK_UPDATE_URL=${{ github.server_url }}/${{ github.repository }}/releases/latest/download || exit /b 1
 
-          cmake --build ..\out --config Release --parallel
+          rem Already compiled files are kept, so a run that failed for lack
+          rem of memory continues from where it stopped.
+          for /l %%i in (1,1,3) do (
+            cmake --build ..\out --config Release --parallel && exit /b 0
+          )
+          exit /b 1
 
       - name: Pack the update and the portable.
         shell: bash
