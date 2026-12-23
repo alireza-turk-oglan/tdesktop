@@ -1,4 +1,5 @@
-name: Fork release.
+name: Telegram
+run-name: ${{ github.event_name == 'schedule' && 'Check for updates' || 'Build' }}
 
 # Keeps this fork on the latest stable Telegram Desktop, builds it for
 # 64-bit Windows and publishes it to the Releases of this repository, where
@@ -27,7 +28,7 @@ concurrency:
 
 jobs:
   sync:
-    name: Check for a new Telegram version
+    name: Check version
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -37,7 +38,8 @@ jobs:
       base: ${{ steps.sync.outputs.base }}
       version: ${{ steps.sync.outputs.version }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Clone.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: dev
           fetch-depth: 0
@@ -93,7 +95,7 @@ jobs:
   # of their own. Whatever is ready before the job time limit is cached and
   # the next job continues from there.
   libraries:
-    name: Windows x64 libraries
+    name: Libraries
     needs: sync
     if: needs.sync.outputs.build == 'true'
     runs-on: windows-latest
@@ -228,7 +230,7 @@ jobs:
           key: ${{ env.CACHE_KEY }}-${{ steps.libraries.outcome == 'success' && 'full' || format('part-{0}-{1}', github.run_id, github.run_attempt) }}
 
   windows:
-    name: Windows x64
+    name: Build app
     needs: [sync, libraries]
     runs-on: windows-latest
     defaults:
@@ -366,8 +368,8 @@ jobs:
           printf '{"win64":{"stable":{"released":"%s","counter":%s,"link":"/td-update-win-x64-%s"}}}\n' \
             $BASE $GITHUB_RUN_NUMBER $BASE > release/update.json
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        name: Upload.
+      - name: Upload.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release
           path: ${{ env.TBUILD }}\tdesktop\out\Release\release\
@@ -383,7 +385,8 @@ jobs:
     env:
       VERSION: ${{ needs.sync.outputs.version }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Clone.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.sync.outputs.commit }}
           persist-credentials: false
@@ -391,7 +394,8 @@ jobs:
             Telegram/build
             Telegram/Resources/art
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Download the built files.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
           path: release
@@ -415,8 +419,8 @@ jobs:
           /dReleasePath=%GITHUB_WORKSPACE%\app\Telegram ^
           %GITHUB_WORKSPACE%\Telegram\build\setup.iss || exit /b 1
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        name: Upload.
+      - name: Upload.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: installer
           path: app\Telegram\telegram-setup-win-x64-*.exe
@@ -434,12 +438,14 @@ jobs:
       COMMIT: ${{ needs.sync.outputs.commit }}
       VERSION: ${{ needs.sync.outputs.version }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Clone.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ env.COMMIT }}
           fetch-depth: 2
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Download the built files.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: release
           merge-multiple: true
