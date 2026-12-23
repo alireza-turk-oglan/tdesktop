@@ -173,7 +173,7 @@ jobs:
           Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -ErrorAction SilentlyContinue
           Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "C:\ProgramData\DockerDesktop", "C:\Program Files\PostgreSQL", "C:\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL" -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item "C:\ghcup", "C:\cabal", "C:\Program Files\LLVM", "C:\vcpkg", "C:\tools\kotlinc", "C:\tools\php", "C:\selenium", "C:\SeleniumWebDrivers", "C:\Program Files\R", "C:\rtools*", "C:\Program Files\Google\Chrome*", "C:\Program Files (x86)\Google\Chrome*", "C:\Program Files\Mozilla Firefox*" -Recurse -Force -ErrorAction SilentlyContinue
-          Remove-Item C:\hostedtoolcache\windows\Go*, C:\hostedtoolcache\windows\Ruby*, C:\hostedtoolcache\windows\PyPy*, C:\hostedtoolcache\windows\Java_* -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item C:\hostedtoolcache\windows\Go*, C:\hostedtoolcache\windows\Ruby*, C:\hostedtoolcache\windows\PyPy*, C:\hostedtoolcache\windows\Java_*, C:\hostedtoolcache\windows\CodeQL, "C:\Program Files\Microsoft Service Fabric", "C:\Program Files\Azure Cosmos DB Emulator" -Recurse -Force -ErrorAction SilentlyContinue
           Write-Host ('{0:N1} GB -> {1:N1} GB free' -f $before, ((Get-PSDrive C).Free / 1GB))
           exit 0
 
@@ -244,13 +244,37 @@ jobs:
       - *nuget
       - *restore
 
-      # The compiler runs out of memory with the default page file.
-      - name: Page file.
+      # The compiler runs out of memory with the default page file. The build
+      # itself fills most of C:, so D: takes as much of the page file as fits.
+      - name: Page file sizes.
+        id: pagefile
+        shell: pwsh
+        run: |
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
+          $total = 20
+          $drive = Get-PSDrive D -ErrorAction SilentlyContinue
+          $free = if ($drive) { [math]::Floor($drive.Free / 1GB) - 3 } else { 0 }
+          $onD = [math]::Max(0, [math]::Min($total, $free))
+          "d=$onD" >> $env:GITHUB_OUTPUT
+          "c=$($total - $onD)" >> $env:GITHUB_OUTPUT
+          Write-Host "Page file: $onD GB on D:, $($total - $onD) GB on C:."
+
+      - name: Page file on D.
+        if: steps.pagefile.outputs.d != '0'
         continue-on-error: true
         uses: al-cheb/configure-pagefile-action@b158448acc98bbaeed7513afc5c84229405b33ad
         with:
-          minimum-size: 8GB
-          maximum-size: 20GB
+          minimum-size: 1GB
+          maximum-size: ${{ steps.pagefile.outputs.d }}GB
+          disk-root: "D:"
+
+      - name: Page file on C.
+        if: steps.pagefile.outputs.c != '0'
+        continue-on-error: true
+        uses: al-cheb/configure-pagefile-action@b158448acc98bbaeed7513afc5c84229405b33ad
+        with:
+          minimum-size: 1GB
+          maximum-size: ${{ steps.pagefile.outputs.c }}GB
           disk-root: "C:"
 
       - name: Finish libraries.
@@ -305,6 +329,7 @@ jobs:
           rem of memory continues from where it stopped.
           for /l %%i in (1,1,3) do (
             cmake --build ..\out --config Release --parallel && exit /b 0
+            powershell -Command "Get-PSDrive C, D | Format-Table Name, Used, Free"
           )
           exit /b 1
 
