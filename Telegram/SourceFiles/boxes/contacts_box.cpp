@@ -45,16 +45,17 @@ public:
 		int x,
 		int y,
 		int outerWidth) override;
-	int paintNameIconGetWidth(
+
+	QSize rightActionSize() const override;
+	QMargins rightActionMargins() const override;
+	bool rightActionDisabled() const override;
+	void rightActionPaint(
 		QPainter &p,
-		Fn<void()> repaint,
-		crl::time now,
-		int nameLeft,
-		int nameTop,
-		int nameWidth,
-		int availableWidth,
+		int x,
+		int y,
 		int outerWidth,
-		bool selected) override;
+		bool selected,
+		bool actionSelected) override;
 
 private:
 	const Fn<bool()> _selecting;
@@ -93,46 +94,34 @@ void SelectableContactRow::paintUserpicOverlay(
 	_check.paint(p, x + shift, y + shift, outerWidth);
 }
 
-int SelectableContactRow::paintNameIconGetWidth(
-		QPainter &p,
-		Fn<void()> repaint,
-		crl::time now,
-		int nameLeft,
-		int nameTop,
-		int nameWidth,
-		int availableWidth,
-		int outerWidth,
-		bool selected) {
+QSize SelectableContactRow::rightActionSize() const {
 	const auto user = peer()->asUser();
-	const auto mutual = user && user->isMutualContact();
-	const auto &icon = st::contactsMutualIcon;
-	const auto mutualWidth = mutual
-		? (st::contactsMutualIconSkip + icon.width())
-		: 0;
-	const auto badgeWidth = PeerListRow::paintNameIconGetWidth(
-		p,
-		std::move(repaint),
-		now,
-		nameLeft,
-		nameTop,
-		nameWidth,
-		availableWidth - mutualWidth,
-		outerWidth,
-		selected);
-	if (mutual) {
-		const auto nameShown = std::min(
-			nameWidth,
-			availableWidth - mutualWidth - badgeWidth);
-		icon.paint(
-			p,
-			(nameLeft
-				+ nameShown
-				+ badgeWidth
-				+ st::contactsMutualIconSkip),
-			nameTop + (st::semiboldFont->height - icon.height()) / 2,
-			outerWidth);
-	}
-	return badgeWidth + mutualWidth;
+	return (user && user->isMutualContact())
+		? st::contactsMutualIcon.size()
+		: QSize();
+}
+
+QMargins SelectableContactRow::rightActionMargins() const {
+	const auto rowHeight = st::contactsWithStories.item.height;
+	return QMargins(
+		st::contactsMutualIconSkip,
+		(rowHeight - st::contactsMutualIcon.height()) / 2,
+		st::contactsMutualIconRight,
+		0);
+}
+
+bool SelectableContactRow::rightActionDisabled() const {
+	return true;
+}
+
+void SelectableContactRow::rightActionPaint(
+		QPainter &p,
+		int x,
+		int y,
+		int outerWidth,
+		bool selected,
+		bool actionSelected) {
+	st::contactsMutualIcon.paint(p, x, y, outerWidth);
 }
 
 class ContactsListController final

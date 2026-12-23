@@ -1875,9 +1875,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_info_username_label" = "Username";
 "lng_info_usernames_label" = "also";
 "lng_info_id_label" = "ID";
-"lng_info_contact_label" = "Contact";
-"lng_info_contact_mutual" = "Mutual: you saved each other";
-"lng_info_contact_one_sided" = "Not mutual: only you saved them";
 "lng_info_birthday_label" = "Date of birth";
 "lng_info_birthday_years#one" = "{date} ({count} year old)";
 "lng_info_birthday_years#other" = "{date} ({count} years old)";
