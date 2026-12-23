@@ -399,6 +399,8 @@ jobs:
         shell: bash
         run: 7z x release/telegram-portable-win-x64-*.zip -oapp
 
+      # A line after ^ must not start with a quote, cmd escapes it and then
+      # takes the rest as a separate command.
       - name: Installer.
         shell: cmd
         run: |
@@ -409,8 +411,8 @@ jobs:
           /dMyBuildTarget=win64 ^
           /dMyForkURL=${{ github.server_url }}/${{ github.repository }} ^
           /dMyOutputBaseFilename=telegram-setup-win-x64-%VERSION%-%GITHUB_RUN_NUMBER% ^
-          "/dReleasePath=%GITHUB_WORKSPACE%\app\Telegram" ^
-          "%GITHUB_WORKSPACE%\Telegram\build\setup.iss" || exit /b 1
+          /dReleasePath=%GITHUB_WORKSPACE%\app\Telegram ^
+          %GITHUB_WORKSPACE%\Telegram\build\setup.iss || exit /b 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         name: Upload.
