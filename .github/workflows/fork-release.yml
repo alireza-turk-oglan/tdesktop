@@ -245,26 +245,27 @@ jobs:
       - *restore
 
       # The compiler runs out of memory with the default page file. The build
-      # itself fills most of C:, so D: takes as much of the page file as fits.
+      # itself fills most of C:, so D: takes as much of the page file as fits,
+      # in full size at once, the compiler fails when it has to grow.
       - name: Page file sizes.
         id: pagefile
         shell: pwsh
         run: |
           Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
-          $total = 20
           $drive = Get-PSDrive D -ErrorAction SilentlyContinue
           $free = if ($drive) { [math]::Floor($drive.Free / 1GB) - 3 } else { 0 }
-          $onD = [math]::Max(0, [math]::Min($total, $free))
+          $onD = [math]::Max(0, [math]::Min(40, $free))
+          $onC = [math]::Max(0, 20 - $onD)
           "d=$onD" >> $env:GITHUB_OUTPUT
-          "c=$($total - $onD)" >> $env:GITHUB_OUTPUT
-          Write-Host "Page file: $onD GB on D:, $($total - $onD) GB on C:."
+          "c=$onC" >> $env:GITHUB_OUTPUT
+          Write-Host "Page file: $onD GB on D:, $onC GB on C:."
 
       - name: Page file on D.
         if: steps.pagefile.outputs.d != '0'
         continue-on-error: true
         uses: al-cheb/configure-pagefile-action@b158448acc98bbaeed7513afc5c84229405b33ad
         with:
-          minimum-size: 1GB
+          minimum-size: ${{ steps.pagefile.outputs.d }}GB
           maximum-size: ${{ steps.pagefile.outputs.d }}GB
           disk-root: "D:"
 
