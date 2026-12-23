@@ -16,7 +16,7 @@ on:
       - '**.md'
       - 'docs/**'
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 6 */2 * *"
   workflow_dispatch:
 
 permissions:
@@ -308,6 +308,20 @@ jobs:
           )
           exit /b 1
 
+      - name: Installer.
+        env:
+          VERSION: ${{ needs.sync.outputs.version }}
+        run: |
+          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" ^
+          /dMyAppVersion=%VERSION% ^
+          /dMyAppVersionZero=%VERSION% ^
+          /dMyAppVersionFull=%VERSION% ^
+          /dMyBuildTarget=win64 ^
+          /dMyForkURL=${{ github.server_url }}/${{ github.repository }} ^
+          /dMyOutputBaseFilename=telegram-setup-win-x64-%VERSION%-%GITHUB_RUN_NUMBER% ^
+          "/dReleasePath=%TBUILD%\tdesktop\out\Release" ^
+          "%TBUILD%\tdesktop\Telegram\build\setup.iss" || exit /b 1
+
       - name: Pack the update and the portable.
         shell: bash
         env:
@@ -317,6 +331,7 @@ jobs:
           cd $TBUILD/tdesktop/out/Release
           ./Packer.exe -path Telegram.exe -path Updater.exe \
             -path modules/x64/TelegramWidgetHelper.exe \
+            -path modules/x64/d3d/d3dcompiler_47.dll \
             -target win64 \
             -version $BASE \
             -channel stable \
@@ -328,13 +343,14 @@ jobs:
 
           # TelegramForcePortable keeps the data next to the app, so an
           # installed official Telegram is never touched.
-          mkdir -p portable/Telegram/TelegramForcePortable portable/Telegram/modules/x64 release
+          mkdir -p portable/Telegram/TelegramForcePortable portable/Telegram/modules/x64/d3d release
           touch portable/Telegram/TelegramForcePortable/.keep
           cp Telegram.exe Updater.exe portable/Telegram/
           cp modules/x64/TelegramWidgetHelper.exe portable/Telegram/modules/x64/
+          cp modules/x64/d3d/d3dcompiler_47.dll portable/Telegram/modules/x64/d3d/
           (cd portable && 7z a -mx9 ../release/telegram-portable-win-x64-$VERSION-$GITHUB_RUN_NUMBER.zip Telegram/)
 
-          mv td-update-win-x64-$BASE release/
+          mv td-update-win-x64-$BASE telegram-setup-win-x64-*.exe release/
           printf '{"win64":{"stable":{"released":"%s","counter":%s,"link":"/td-update-win-x64-%s"}}}\n' \
             $BASE $GITHUB_RUN_NUMBER $BASE > release/update.json
 
@@ -374,7 +390,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$COMMIT" \
             --title "$VERSION #$GITHUB_RUN_NUMBER" \
-            --notes "Telegram Desktop $VERSION, 64-bit Windows. Installed apps update themselves, for the first install unpack the portable zip." \
+            --notes "Telegram Desktop $VERSION, 64-bit Windows. Installed apps update themselves, the first install is telegram-setup. It replaces an installed official Telegram and keeps its accounts, the portable zip keeps separate data." \
             --latest
 
       - name: Move dev to the released version.
