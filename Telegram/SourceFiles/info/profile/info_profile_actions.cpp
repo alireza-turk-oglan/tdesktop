@@ -305,6 +305,26 @@ void SetupAboutPeerIdDrag(
 		: bare);
 }
 
+[[nodiscard]] rpl::producer<TextWithEntities> ContactMutualityValue(
+		not_null<UserData*> user) {
+	return rpl::combine(
+		IsContactValue(user),
+		Data::PeerFlagValue(user.get(), UserDataFlag::MutualContact),
+		tr::lng_info_contact_mutual(tr::marked),
+		tr::lng_info_contact_one_sided(tr::marked)
+	) | rpl::map([](
+			bool contact,
+			bool mutual,
+			TextWithEntities mutualText,
+			TextWithEntities oneSidedText) {
+		return !contact
+			? TextWithEntities()
+			: mutual
+			? mutualText
+			: oneSidedText;
+	});
+}
+
 [[nodiscard]] bool AreNonTrivialHours(const Data::WorkingHours &hours) {
 	if (!hours) {
 		return false;
@@ -1745,6 +1765,12 @@ BlockPart DetailsFiller::makeInfo() {
 				AddPhoneSpoilerMenu(request.menu, user);
 			};
 			phoneLabel->setContextMenuHook(hook);
+		}
+		if (!user->isSelf() && !user->isBot()) {
+			addInfoOneLine(
+				tr::lng_info_contact_label(),
+				ContactMutualityValue(user),
+				QString());
 		}
 		auto label = user->isBot()
 			? tr::lng_info_about_label()
