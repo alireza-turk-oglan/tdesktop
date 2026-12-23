@@ -305,6 +305,32 @@ void SetupAboutPeerIdDrag(
 		: bare);
 }
 
+[[nodiscard]] rpl::producer<bool> IsMutualContactValue(
+		not_null<UserData*> user) {
+	return rpl::combine(
+		IsContactValue(user),
+		Data::PeerFlagValue(user.get(), UserDataFlag::MutualContact)
+	) | rpl::map([](bool contact, bool mutual) {
+		return contact && mutual;
+	});
+}
+
+[[nodiscard]] not_null<Ui::RpWidget*> CreateMutualContactIcon(
+		not_null<QWidget*> parent,
+		not_null<UserData*> user) {
+	const auto result = Ui::CreateChild<Ui::RpWidget>(parent.get());
+	result->setAttribute(Qt::WA_TransparentForMouseEvents);
+	result->resize(
+		st::infoProfileLabeledButtonQr.width,
+		st::infoProfileLabeledButtonQr.height);
+	result->paintRequest() | rpl::on_next([=] {
+		auto p = QPainter(result);
+		st::contactsMutualIcon.paintInCenter(p, result->rect());
+	}, result->lifetime());
+	result->showOn(IsMutualContactValue(user));
+	return result;
+}
+
 [[nodiscard]] bool AreNonTrivialHours(const Data::WorkingHours &hours) {
 	if (!hours) {
 		return false;
@@ -1810,6 +1836,11 @@ BlockPart DetailsFiller::makeInfo() {
 				qrButton->setVisible(hasUsername);
 			}, qrButton->lifetime());
 		} else {
+			const auto mutual = CreateMutualContactIcon(
+				phoneLine.text->parentWidget(),
+				user);
+			fitLabelToButton(mutual, phoneLine.text, rightSkip);
+			fitLabelToButton(mutual, phoneLine.subtext, rightSkip);
 			UsernamesValue(_peer) | rpl::on_next([=](const auto &u) {
 				qrButton->setVisible(!u.empty());
 			}, qrButton->lifetime());
