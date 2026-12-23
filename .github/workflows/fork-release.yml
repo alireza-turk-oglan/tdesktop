@@ -333,20 +333,6 @@ jobs:
           )
           exit /b 1
 
-      - name: Installer.
-        env:
-          VERSION: ${{ needs.sync.outputs.version }}
-        run: |
-          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" ^
-          /dMyAppVersion=%VERSION% ^
-          /dMyAppVersionZero=%VERSION% ^
-          /dMyAppVersionFull=%VERSION% ^
-          /dMyBuildTarget=win64 ^
-          /dMyForkURL=${{ github.server_url }}/${{ github.repository }} ^
-          /dMyOutputBaseFilename=telegram-setup-win-x64-%VERSION%-%GITHUB_RUN_NUMBER% ^
-          "/dReleasePath=%TBUILD%\tdesktop\out\Release" ^
-          "%TBUILD%\tdesktop\Telegram\build\setup.iss" || exit /b 1
-
       - name: Pack the update and the portable.
         shell: bash
         env:
@@ -375,7 +361,7 @@ jobs:
           cp modules/x64/d3d/d3dcompiler_47.dll portable/Telegram/modules/x64/d3d/
           (cd portable && 7z a -mx9 ../release/telegram-portable-win-x64-$VERSION-$GITHUB_RUN_NUMBER.zip Telegram/)
 
-          mv td-update-win-x64-$BASE telegram-setup-win-x64-*.exe release/
+          mv td-update-win-x64-$BASE release/
           printf '{"win64":{"stable":{"released":"%s","counter":%s,"link":"/td-update-win-x64-%s"}}}\n' \
             $BASE $GITHUB_RUN_NUMBER $BASE > release/update.json
 
@@ -387,9 +373,57 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # A separate job, so that it can be run again without building the app.
+  installer:
+    name: Installer
+    needs: [sync, windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.sync.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.sync.outputs.commit }}
+          persist-credentials: false
+          sparse-checkout: |
+            Telegram/build
+            Telegram/Resources/art
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      - name: Unpack the app.
+        shell: bash
+        run: 7z x release/telegram-portable-win-x64-*.zip -oapp
+
+      - name: Installer.
+        shell: cmd
+        run: |
+          "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" ^
+          /dMyAppVersion=%VERSION% ^
+          /dMyAppVersionZero=%VERSION% ^
+          /dMyAppVersionFull=%VERSION% ^
+          /dMyBuildTarget=win64 ^
+          /dMyForkURL=${{ github.server_url }}/${{ github.repository }} ^
+          /dMyOutputBaseFilename=telegram-setup-win-x64-%VERSION%-%GITHUB_RUN_NUMBER% ^
+          "/dReleasePath=%GITHUB_WORKSPACE%\app\Telegram" ^
+          "%GITHUB_WORKSPACE%\Telegram\build\setup.iss" || exit /b 1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        name: Upload.
+        with:
+          name: installer
+          path: app\Telegram\telegram-setup-win-x64-*.exe
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
   publish:
     name: Publish
-    needs: [sync, windows]
+    needs: [sync, windows, installer]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -404,8 +438,8 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release
           path: release
+          merge-multiple: true
 
       - name: Publish the release.
         env:
