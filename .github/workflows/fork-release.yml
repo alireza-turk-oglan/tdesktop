@@ -5,6 +5,11 @@ run-name: ${{ github.event_name == 'schedule' && 'Check for updates' || 'Build' 
 # 64-bit Windows and publishes it to the Releases of this repository, where
 # the installed app looks for its updates.
 #
+# A manual run on any branch except dev is a beta. It builds that branch as
+# it is, without taking a new Telegram version, and publishes a pre-release.
+# GitHub takes this file from the selected branch, so the branch needs a
+# version of it that has the beta support.
+#
 # Repository secrets:
 #   TELEGRAM_API_ID / TELEGRAM_API_HASH from https://my.telegram.org
 #   FORK_UPDATE_SECRET, a random string that the update signing keys are
@@ -24,7 +29,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: fork-release
+  # Betas have groups of their own, so they never delay or cancel a stable run.
+  group: fork-release${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/dev' && format('-beta-{0}', github.ref) || '' }}
 
 jobs:
   sync:
@@ -32,20 +38,44 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      BETA: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/dev' }}
     outputs:
-      build: ${{ steps.sync.outputs.build }}
-      commit: ${{ steps.sync.outputs.commit }}
-      base: ${{ steps.sync.outputs.base }}
-      version: ${{ steps.sync.outputs.version }}
+      build: ${{ steps.sync.outputs.build || steps.beta.outputs.build }}
+      commit: ${{ steps.sync.outputs.commit || steps.beta.outputs.commit }}
+      base: ${{ steps.sync.outputs.base || steps.beta.outputs.base }}
+      version: ${{ steps.sync.outputs.version || steps.beta.outputs.version }}
     steps:
       - name: Clone.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: dev
+          ref: ${{ env.BETA == 'true' && github.sha || 'dev' }}
           fetch-depth: 0
+
+      - name: Take the selected branch.
+        id: beta
+        if: env.BETA == 'true'
+        shell: bash
+        env:
+          HAS_SECRETS: ${{ secrets.TELEGRAM_API_ID != '' && secrets.TELEGRAM_API_HASH != '' && secrets.FORK_UPDATE_SECRET != '' }}
+        run: |
+          version() {
+            sed -n "s/^$1  *//p" Telegram/build/version | tr -d '\r'
+          }
+          if [ "$HAS_SECRETS" != "true" ]; then
+            echo "::error::Add the TELEGRAM_API_ID, TELEGRAM_API_HASH and FORK_UPDATE_SECRET repository secrets."
+            exit 1
+          fi
+          {
+            echo "build=true"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "base=$(version AppVersion)"
+            echo "version=$(version AppVersionStrSmall)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Take the new version.
         id: sync
+        if: env.BETA != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,7 +101,7 @@ jobs:
           fi
 
           VERSION=$(version AppVersionStrSmall)
-          RELEASED=$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName --jq "map(select(.tagName == \"v$VERSION\")) | length")
+          RELEASED=$(gh release list --exclude-pre-releases --repo "$GITHUB_REPOSITORY" --json tagName --jq "map(select(.tagName == \"v$VERSION\")) | length")
           if [ "$EVENT" = "schedule" ] && [ "$RELEASED" != "0" ]; then
             echo "$VERSION is already released, nothing to do."
             echo "build=false" >> "$GITHUB_OUTPUT"
@@ -435,6 +465,7 @@ jobs:
     permissions:
       contents: write
     env:
+      BETA: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/dev' }}
       COMMIT: ${{ needs.sync.outputs.commit }}
       VERSION: ${{ needs.sync.outputs.version }}
     steps:
@@ -450,15 +481,32 @@ jobs:
           path: release
           merge-multiple: true
 
-      # Only one release is kept. The old ones are deleted when all the new
-      # files are already uploaded to a draft.
+      # Never the latest release, so installed apps don't get it as an update.
+      - name: Publish the beta.
+        if: env.BETA == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          gh release create "v$VERSION-beta.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$COMMIT" \
+            --title "Telegram Desktop $VERSION Beta ($BRANCH)" \
+            --notes "Test build of the $BRANCH branch, commit $COMMIT." \
+            --prerelease \
+            --latest=false
+
+      # Only one stable release is kept. The old ones are deleted when all the
+      # new files are already uploaded to a draft.
       - name: Publish the release.
+        if: env.BETA != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: .github/scripts/publish_release.sh "$VERSION" "$COMMIT" release/*
 
       - name: Move dev to the released version.
+        if: env.BETA != 'true'
         run: |
           if ! git push origin "$COMMIT:refs/heads/dev"; then
             echo "::warning::dev has newer commits, the next run updates it."
