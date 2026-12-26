@@ -3531,7 +3531,7 @@ bool HistoryItem::forbidsSaving() const {
 }
 
 bool HistoryItem::allowsMediaDownloadControls() const {
-	return false;
+	return true;
 }
 
 bool HistoryItem::canDelete() const {
