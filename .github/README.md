@@ -30,15 +30,6 @@ The installer has no code signing certificate, so Windows may show a warning whe
 
 There are no builds for macOS, Linux or 32-bit Windows. For those, use the [official app](https://desktop.telegram.org).
 
-## How it is built
-
-Everything is built from this source code by [GitHub Actions](https://github.com/alireza-turk-oglan/tdesktop/actions):
-
-- **Build Release** checks for a new stable Telegram version every two days, combines it with the changes of this fork and publishes a release. It also runs when code in the `dev` branch changes.
-- **Build Test** is started by hand on any branch and publishes a pre-release for testing. Installed apps don't get it as an update.
-
-To run these builds in your own fork, enable Actions and add three repository secrets: `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` from [my.telegram.org](https://my.telegram.org), and `FORK_UPDATE_SECRET`, a long random string that signs the updates. Don't change the last one later, or installed apps will stop accepting updates.
-
 ## License
 
 The source code is published under GPLv3 with OpenSSL exception, the same as Telegram Desktop. See [LICENSE](../LICENSE) and [LEGAL](../LEGAL).
