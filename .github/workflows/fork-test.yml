@@ -1,0 +1,117 @@
+name: Build Test
+run-name: ${{ inputs.version && format('Build Version {0} Test ({1})', inputs.version, github.ref_name) || format('Check version ({0})', github.ref_name) }}
+
+# Started by hand on any branch. Builds that branch as it is, without taking a
+# new Telegram version, and publishes it as a pre-release to download and try.
+# It never changes a branch or the stable release.
+#
+# Uses the same repository secrets as fork-release.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Leave empty, it is filled in automatically.
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-test-${{ github.ref }}
+
+jobs:
+  sync:
+    name: Check version
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    outputs:
+      build: ${{ steps.branch.outputs.build }}
+      commit: ${{ steps.branch.outputs.commit }}
+      base: ${{ steps.branch.outputs.base }}
+      version: ${{ steps.branch.outputs.version }}
+      counter: ${{ steps.branch.outputs.counter }}
+    steps:
+      - name: Clone.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Take the selected branch.
+        id: branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE_VERSION: ${{ inputs.version }}
+          HAS_SECRETS: ${{ secrets.TELEGRAM_API_ID != '' && secrets.TELEGRAM_API_HASH != '' && secrets.FORK_UPDATE_SECRET != '' }}
+        run: |
+          version() {
+            sed -n "s/^$1  *//p" Telegram/build/version | tr -d '\r'
+          }
+          if [ "$HAS_SECRETS" != "true" ]; then
+            echo "::error::Add the TELEGRAM_API_ID, TELEGRAM_API_HASH and FORK_UPDATE_SECRET repository secrets."
+            exit 1
+          fi
+
+          # The name of a run can't be changed after it starts, so the version
+          # is passed to a new run, which has it in the name.
+          VERSION=$(version AppVersionStrSmall)
+          if [ -z "$TITLE_VERSION" ]; then
+            gh workflow run fork-test.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f version="$VERSION"
+            echo "Started the build of $VERSION."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The same counter as in the current stable release, so a test app
+          # is replaced only by a stable release that is newer than it.
+          COUNTER=$(curl -fsSL "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/update.json" | jq -er .win64.stable.counter) || COUNTER=1
+          {
+            echo "build=true"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "base=$(version AppVersion)"
+            echo "version=$VERSION"
+            echo "counter=$COUNTER"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Version ${{ needs.sync.outputs.version }}
+    needs: sync
+    if: needs.sync.outputs.build == 'true'
+    uses: ./.github/workflows/fork-build.yml
+    with:
+      commit: ${{ needs.sync.outputs.commit }}
+      base: ${{ needs.sync.outputs.base }}
+      version: ${{ needs.sync.outputs.version }}
+      counter: ${{ needs.sync.outputs.counter }}
+    secrets: inherit
+
+  publish:
+    name: Publish
+    needs: [sync, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      COMMIT: ${{ needs.sync.outputs.commit }}
+      VERSION: ${{ needs.sync.outputs.version }}
+    steps:
+      - name: Download the built files.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release
+          merge-multiple: true
+
+      # Never the latest release, so installed apps don't get it as an update.
+      - name: Publish the beta.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          gh release create "v$VERSION-beta.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$COMMIT" \
+            --title "Telegram Desktop $VERSION Beta ($BRANCH)" \
+            --notes "Test build of the $BRANCH branch, commit $COMMIT." \
+            --prerelease \
+            --latest=false
