@@ -67,6 +67,7 @@ struct SelectedItem {
 	bool canToggleStoryPin = false;
 	bool canUnpinStory = false;
 	bool storyInProfile = false;
+	bool canTurkDownload = false;
 };
 
 struct SelectedStickerPacks {
@@ -93,6 +94,7 @@ enum class SelectionAction {
 	ToggleStoryPin,
 	ToggleStoryToProfile,
 	ToggleStoryToArchive,
+	TurkDownload,
 };
 
 class WrapWidget final : public Window::SectionWidget {

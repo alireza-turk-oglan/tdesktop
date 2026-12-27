@@ -84,6 +84,7 @@ set(style_files
     settings/sections/settings_premium.style
     ui/controls/filter_link_header.style
     media/view/media_view.style
+    turk_downloader/turk_downloader.style
     overview/overview.style
     wallet/wallet.style
     tgw/tgw.style

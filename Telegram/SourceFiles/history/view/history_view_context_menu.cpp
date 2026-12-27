@@ -101,6 +101,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
 #include "ui/widgets/fields/input_field.h"
+#include "turk_downloader/turk_downloader.h"
 #include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
@@ -1416,6 +1417,11 @@ void AddMessageActions(
 			) | ranges::views::transform(
 				&SelectedItem::msgId
 			) | ranges::to_vector);
+		TurkDownloader::AddMenuAction(
+			menu,
+			list->controller(),
+			list->getSelectedIds(),
+			crl::guard(list, [=] { list->cancelSelection(); }));
 	}
 	AddDeleteAction(menu, request, list);
 	AddDownloadFilesAction(menu, request, list);
@@ -3137,6 +3143,10 @@ void AddMessageInfoActions(
 			controller->searchInChat(history, from);
 		}, &st::menuIconSearch);
 	}
+	TurkDownloader::AddMenuAction(
+		menu,
+		controller,
+		history->owner().itemOrItsGroup(item));
 	AddMessageShotAction(menu, controller, { itemId });
 	menu->addAction(tr::lng_context_message_details(tr::now), [=] {
 		if (const auto item = history->owner().message(itemId)) {

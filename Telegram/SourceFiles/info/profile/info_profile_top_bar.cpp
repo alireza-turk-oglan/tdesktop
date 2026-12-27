@@ -117,6 +117,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_info_profile_top_bar.h"
 #include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
+#include "styles/style_turk_downloader.h"
 
 #include <QtGui/QClipboard>
 #include <QtGui/QDragMoveEvent>
@@ -2576,6 +2577,19 @@ void TopBar::createTabSelectionBar() {
 		forwardAction(SelectionAction::Forward);
 	}, _tabSelectionForward->lifetime());
 
+	_tabSelectionTurkDownload = Ui::CreateChild<Ui::IconButton>(
+		inner,
+		_st.mediaForward);
+	_tabSelectionTurkDownload->setIconOverride(
+		&st::turkDownloaderBarIcon,
+		&st::turkDownloaderBarIconOver);
+	_tabSelectionTurkDownload->setAccessibleName(
+		tr::lng_turk_downloader(tr::now));
+	_tabSelectionTurkDownload->clicks(
+	) | rpl::on_next([=] {
+		forwardAction(SelectionAction::TurkDownload);
+	}, _tabSelectionTurkDownload->lifetime());
+
 	_tabSelectionDelete = Ui::CreateChild<Ui::IconButton>(
 		inner,
 		_st.mediaDelete);
@@ -2632,6 +2646,8 @@ void TopBar::updateTabSelectionState() {
 		? _tabSelectedItems.title(int(list.size()))
 		: Ui::StringWithNumbers());
 	_tabSelectionForward->setVisible(canForward);
+	_tabSelectionTurkDownload->setVisible(
+		ranges::any_of(list, &SelectedItem::canTurkDownload));
 	_tabSelectionDelete->setVisible(canDelete);
 	_tabSelectionStoryInProfile->setVisible(canToggleStoryPin);
 	_tabSelectionStoryInProfile->setIconOverride(
@@ -2680,6 +2696,10 @@ void TopBar::updateTabSelectionGeometry() {
 	if (!_tabSelectionForward->isHidden()) {
 		_tabSelectionForward->moveToRight(right, 0, inner->width());
 		right += _tabSelectionForward->width();
+	}
+	if (!_tabSelectionTurkDownload->isHidden()) {
+		_tabSelectionTurkDownload->moveToRight(right, 0, inner->width());
+		right += _tabSelectionTurkDownload->width();
 	}
 	const auto left = _tabSelectionCancel->width();
 	const auto available = inner->width() - left - right;

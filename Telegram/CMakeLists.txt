@@ -2978,6 +2978,8 @@ PRIVATE
     tray_accounts_menu.h
     tray.cpp
     tray.h
+    turk_downloader/turk_downloader.cpp
+    turk_downloader/turk_downloader.h
 )
 
 if (APPLE)

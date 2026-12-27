@@ -127,6 +127,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
 
+#include "turk_downloader/turk_downloader.h"
 #include "styles/style_boxes.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
@@ -5708,6 +5709,10 @@ void ChatWidget::listSelectionChanged(SelectedItems &&items) {
 			++state.canForwardCount;
 		}
 	}
+	state.turkDownload = TurkDownloader::StartCallback(
+		controller(),
+		_inner->getSelectedIds(),
+		crl::guard(this, [=] { clearSelected(); }));
 	_topBar->showSelected(state);
 	if (_chooseForReport && _chooseForReport->active) {
 		_bottom->updateReportMessagesText(state.count);

@@ -5774,6 +5774,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_context_message_details" = "Message details";
 "lng_context_messages_from" = "Messages from {user}";
 "lng_context_message_shot" = "Shot";
+"lng_turk_downloader" = "TurkDownloader";
+"lng_turk_downloader_progress" = "Downloaded {ready} of {total}...";
+"lng_turk_downloader_saved#one" = "{count} file was saved.";
+"lng_turk_downloader_saved#other" = "{count} files were saved.";
+"lng_turk_downloader_not_saved#one" = "{count} file couldn't be downloaded.";
+"lng_turk_downloader_not_saved#other" = "{count} files couldn't be downloaded.";
+"lng_turk_downloader_failed" = "Failed";
+"lng_turk_downloader_hide" = "Hide";
+"lng_turk_downloader_send_zip" = "Send as ZIP";
+"lng_turk_downloader_no_folder" = "Couldn't create a folder for the files.";
 "lng_context_select_msg_bulk" = "Select up to this message";
 "lng_context_deselect_msg" = "Deselect";
 "lng_context_report_msg" = "Report";

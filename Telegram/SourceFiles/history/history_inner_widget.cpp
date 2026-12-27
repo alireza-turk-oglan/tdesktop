@@ -120,6 +120,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/reaction_fly_animation.h"
 #include "ui/text/text_isolated_emoji.h"
 #include "ui/text/text_utilities.h"
+#include "turk_downloader/turk_downloader.h"
 #include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/menu/menu_multiline_action.h"
@@ -3533,6 +3534,11 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					[=] { _widget->confirmDeleteSelected(); });
 			}
 			AddMessageShotAction(_menu.get(), controller, getSelectedItems());
+			TurkDownloader::AddMenuAction(
+				_menu.get(),
+				controller,
+				getSelectedItems(),
+				crl::guard(this, [=] { _widget->clearSelected(); }));
 			addPinSelectedActions();
 			if (selectedState.count > 0 && !hasCopyRestrictionForSelected()) {
 				Menu::AddDownloadFilesAction(
@@ -3859,6 +3865,11 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					[=] { _widget->confirmDeleteSelected(); });
 			}
 			AddMessageShotAction(_menu.get(), controller, getSelectedItems());
+			TurkDownloader::AddMenuAction(
+				_menu.get(),
+				controller,
+				getSelectedItems(),
+				crl::guard(this, [=] { _widget->clearSelected(); }));
 			addPinSelectedActions();
 			if (selectedState.count > 0 && !hasCopyRestrictionForSelected()) {
 				Menu::AddDownloadFilesAction(
@@ -5399,6 +5410,10 @@ auto HistoryInner::getSelectionState() const
 			++result.canForwardCount;
 		}
 	}
+	result.turkDownload = TurkDownloader::StartCallback(
+		_controller,
+		getSelectedItems(),
+		crl::guard(this, [=] { _widget->clearSelected(); }));
 	result.textSelected = (hasSelectedText()
 			&& !_selectedTextSelection.empty())
 		|| _widgetSelection->has();

@@ -69,6 +69,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
 
+#include "turk_downloader/turk_downloader.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_credits.h" // giftBoxHiddenMark
@@ -492,6 +493,12 @@ void ListWidget::selectionAction(SelectionAction action) {
 		toggleStoryInProfileSelected(false);
 		return;
 	case SelectionAction::ToggleStoryPin: toggleStoryPinSelected(); return;
+	case SelectionAction::TurkDownload:
+		TurkDownloader::Start(
+			_controller->parentController(),
+			collectSelectedIds());
+		clearSelected();
+		return;
 	}
 }
 
@@ -681,6 +688,7 @@ auto ListWidget::collectSelectedItems() const -> SelectedItems {
 		result.canToggleStoryPin = selection.canToggleStoryPin;
 		result.canUnpinStory = selection.canUnpinStory;
 		result.storyInProfile = selection.storyInProfile;
+		result.canTurkDownload = TurkDownloader::CanDownload(item);
 		return result;
 	};
 	const auto transformation = [&](const auto &item) {
@@ -1655,6 +1663,11 @@ void ListWidget::showContextMenu(
 					(unpin ? &st::menuIconUnpin : &st::menuIconPin));
 			}
 		}
+		TurkDownloader::AddMenuAction(
+			_contextMenu.get(),
+			_controller->parentController(),
+			collectSelectedIds(),
+			crl::guard(this, [=] { clearSelected(); }));
 		if (canForwardAll()) {
 			_contextMenu->addAction(
 				tr::lng_context_forward_selected(tr::now),
@@ -1715,6 +1728,10 @@ void ListWidget::showContextMenu(
 				_controller->parentController(),
 				item,
 				HistoryView::Context::History);
+			TurkDownloader::AddMenuAction(
+				_contextMenu.get(),
+				_controller->parentController(),
+				{ globalId.itemId });
 			if (selectionData.canForward) {
 				_contextMenu->addAction(
 					tr::lng_context_forward_msg(tr::now),
