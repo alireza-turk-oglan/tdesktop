@@ -3162,13 +3162,15 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						savePhotoToFile(photo, itemId);
 					}),
 				&st::menuIconSaveImage);
-			_menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
-				copyContextImage(photo, itemId);
-			}, &st::menuIconCopy);
+			if (media->loaded()) {
+				_menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
+					copyContextImage(photo, itemId);
+				}, &st::menuIconCopy);
+			}
 		}
 		if (photo->hasAttachedStickers()) {
 			_menu->addAction(tr::lng_context_attached_stickers(tr::now), [=] {
-				session().api().attachedStickers().requestAttachedStickerSets(
+				session->api().attachedStickers().requestAttachedStickerSets(
 					controller,
 					photo);
 			}, &st::menuIconStickers);

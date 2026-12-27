@@ -3819,7 +3819,6 @@ void OverlayWidget::downloadMedia() {
 			}
 		}
 	}
-	}
 	if (!toName.isEmpty()) {
 		showSaveMsgToast(toName, (_stories && _document)
 			? tr::lng_mediaview_video_saved_to
