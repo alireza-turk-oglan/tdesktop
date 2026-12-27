@@ -84,8 +84,7 @@ jobs:
     needs: sync
     if: needs.sync.outputs.build == 'true'
     permissions:
-      contents: read
-      packages: write
+      contents: write
     uses: ./.github/workflows/fork-build.yml
     with:
       commit: ${{ needs.sync.outputs.commit }}

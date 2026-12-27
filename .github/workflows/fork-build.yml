@@ -4,8 +4,8 @@ name: Build app
 # fork-test.yml and publishes nothing, the files are left in the "release" and
 # "installer" artifacts.
 #
-# Only what changed since the last build of the branch is compiled, the files
-# of that build are kept in Packages, see build_files.sh.
+# Only what changed since the last successful build is compiled, the files of
+# that build are kept in a separate release, see build_files.sh.
 
 on:
   workflow_call:
@@ -175,8 +175,7 @@ jobs:
     needs: libraries
     runs-on: windows-latest
     permissions:
-      contents: read
-      packages: write
+      contents: write
     defaults:
       run:
         shell: cmd
@@ -259,8 +258,6 @@ jobs:
         env: &build-files
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BRANCH: ${{ github.ref_name }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           LIBRARIES_KEY: ${{ env.CACHE_KEY }}
           BUILD_FILES_SECRET: ${{ secrets.FORK_UPDATE_SECRET }}
         run: |
@@ -271,7 +268,6 @@ jobs:
           fi
 
       - name: Telegram Desktop build.
-        id: build
         env:
           API_ID: ${{ secrets.TELEGRAM_API_ID }}
           API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
@@ -340,9 +336,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # Also after a compile error, the next build continues from there.
+      # After a failure the files of the last successful build stay.
       - name: Keep the files for the next build.
-        if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), steps.build.outcome) }}
         continue-on-error: true
         shell: bash
         env: *build-files
