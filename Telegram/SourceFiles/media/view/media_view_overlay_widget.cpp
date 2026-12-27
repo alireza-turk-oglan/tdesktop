@@ -1697,10 +1697,18 @@ void OverlayWidget::refreshNavVisibility() {
 }
 
 bool OverlayWidget::computeSaveButtonVisible() const {
-	if (hasCopyMediaRestriction(true)) {
+	const auto singleView = _message
+		&& _message->media()
+		&& _message->media()->ttlSecondsSingleView();
+	if (singleView || hasCopyMediaRestriction(true)) {
 		return false;
 	} else if (_photo) {
-		return _photo->hasVideo() || _photoMedia->loaded();
+		const auto timedMedia = _message
+			&& _message->media()
+			&& (_message->media()->ttlSeconds() > 0);
+		return _photo->hasVideo()
+			|| _photoMedia->loaded()
+			|| timedMedia;
 	} else if (_document) {
 		return _document->filepath(true).isEmpty() && !_document->loading();
 	} else {
@@ -1709,23 +1717,31 @@ bool OverlayWidget::computeSaveButtonVisible() const {
 }
 
 void OverlayWidget::checkForSaveLoaded() {
-	if (_savePhotoVideoWhenLoaded == SavePhotoVideo::None) {
+	const auto pending = _savePhotoVideoWhenLoaded;
+	if (pending == SavePhotoVideo::None) {
 		return;
-	} else if (!_photo
-		|| !_photo->hasVideo()
-		|| _photoMedia->videoContent(Data::PhotoSize::Large).isEmpty()) {
+	} else if (!_photo) {
 		return;
-	} else if (_savePhotoVideoWhenLoaded == SavePhotoVideo::QuickSave) {
-		_savePhotoVideoWhenLoaded = SavePhotoVideo::None;
+	}
+
+	const auto loaded = _photo->hasVideo()
+		? !_photoMedia->videoContent(Data::PhotoSize::Large).isEmpty()
+		: _photoMedia->loaded();
+	if (!loaded) {
+		return;
+	}
+
+	_savePhotoVideoWhenLoaded = SavePhotoVideo::None;
+	if (pending == SavePhotoVideo::QuickSave
+		|| pending == SavePhotoVideo::QuickSavePhoto) {
 		downloadMedia();
-	} else if (_savePhotoVideoWhenLoaded == SavePhotoVideo::SaveAs) {
-		_savePhotoVideoWhenLoaded = SavePhotoVideo::None;
+	} else if (pending == SavePhotoVideo::SaveAs
+		|| pending == SavePhotoVideo::SaveAsPhoto) {
 		saveAs();
 	} else {
 		Unexpected("SavePhotoVideo in OverlayWidget::checkForSaveLoaded.");
 	}
 }
-
 void OverlayWidget::showPremiumDownloadPromo() {
 	const auto filter = [=](const auto &...) {
 		if (const auto window = uiShow()->resolveWindow()) {
@@ -2566,7 +2582,10 @@ void OverlayWidget::fillContextMenuActions(
 			[=] { deleteMedia(); },
 			&st::mediaMenuIconDelete);
 	}
-	if (!hasCopyMediaRestriction(true)) {
+	const auto singleView = _message
+		&& _message->media()
+		&& _message->media()->ttlSecondsSingleView();
+	if (!singleView && !hasCopyMediaRestriction(true)) {
 		addAction(
 			tr::lng_mediaview_save_as(tr::now),
 			[=] { saveAs(); },
@@ -3494,7 +3513,10 @@ void OverlayWidget::notifyFileDialogShown(bool shown) {
 }
 
 void OverlayWidget::saveAs() {
-	if (showCopyMediaRestriction(true)) {
+	const auto singleView = _message
+		&& _message->media()
+		&& _message->media()->ttlSecondsSingleView();
+	if (singleView || showCopyMediaRestriction(true)) {
 		return;
 	} else if (hasCopyMediaRestriction()) {
 		Assert(_stories != nullptr);
@@ -3604,7 +3626,11 @@ void OverlayWidget::saveAs() {
 			_savePhotoVideoWhenLoaded = SavePhotoVideo::SaveAs;
 		}
 	} else {
-		if (!_photo || !_photoMedia->loaded()) {
+		if (!_photo) {
+			return;
+		} else if (!_photoMedia->loaded()) {
+			_savePhotoVideoWhenLoaded = SavePhotoVideo::SaveAsPhoto;
+			_photo->load(Data::PhotoSize::Large, fileOrigin());
 			return;
 		}
 
@@ -3682,6 +3708,10 @@ void OverlayWidget::shareAtTime() {
 
 void OverlayWidget::downloadMedia() {
 	if (!_photo && !_document) {
+		return;
+	} else if (_message
+		&& _message->media()
+		&& _message->media()->ttlSecondsSingleView()) {
 		return;
 	} else if (Core::App().settings().askDownloadPath()) {
 		return saveAs();
@@ -3771,6 +3801,11 @@ void OverlayWidget::downloadMedia() {
 		}
 	} else {
 		if (!_photo || !_photoMedia->loaded()) {
+			if (_photo) {
+				_savePhotoVideoWhenLoaded =
+					SavePhotoVideo::QuickSavePhoto;
+				_photo->load(Data::PhotoSize::Large, fileOrigin());
+			}
 			_saveVisible = computeSaveButtonVisible();
 			update(_saveNavOver);
 		} else {
@@ -3783,6 +3818,7 @@ void OverlayWidget::downloadMedia() {
 				toName = QString();
 			}
 		}
+	}
 	}
 	if (!toName.isEmpty()) {
 		showSaveMsgToast(toName, (_stories && _document)

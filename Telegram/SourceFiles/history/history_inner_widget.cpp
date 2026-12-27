@@ -43,6 +43,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_chat.h"
 #include "data/data_chat_participant_status.h"
 #include "data/data_document.h"
+#include "data/data_file_origin.h"
 #include "data/data_file_click_handler.h"
 #include "data/data_forum_topic.h"
 #include "data/data_histories.h"
@@ -3144,17 +3145,30 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 	const auto addPhotoActions = [&](not_null<PhotoData*> photo, HistoryItem *item) {
 		const auto media = photo->activeMediaView();
 		const auto itemId = item ? item->fullId() : FullMsgId();
-		if (!photo->isNull() && media && (media->loaded() || (item && HistoryView::ItemHasTtl(item))) && !hasCopyMediaRestriction(item)) {
-			_menu->addAction(tr::lng_context_save_image(tr::now), base::fn_delayed(st::defaultDropdownMenu.menu.ripple.hideDuration, this, [=] {
-				savePhotoToFile(photo);
-			}), &st::menuIconSaveImage);
+		const auto singleView = item
+			&& item->media()
+			&& item->media()->ttlSecondsSingleView();
+		if (!photo->isNull()
+			&& media
+			&& (media->loaded() || (item && HistoryView::ItemHasTtl(item)))
+			&& !singleView
+			&& !hasCopyMediaRestriction(item)) {
+			_menu->addAction(
+				tr::lng_context_save_image(tr::now),
+				base::fn_delayed(
+					st::defaultDropdownMenu.menu.ripple.hideDuration,
+					this,
+					[=] {
+						savePhotoToFile(photo, itemId);
+					}),
+				&st::menuIconSaveImage);
 			_menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
 				copyContextImage(photo, itemId);
 			}, &st::menuIconCopy);
 		}
 		if (photo->hasAttachedStickers()) {
 			_menu->addAction(tr::lng_context_attached_stickers(tr::now), [=] {
-				session->api().attachedStickers().requestAttachedStickerSets(
+				session().api().attachedStickers().requestAttachedStickerSets(
 					controller,
 					photo);
 			}, &st::menuIconStickers);
@@ -4059,25 +4073,47 @@ void HistoryInner::editCaptionUploadLayer(not_null<HistoryItem*> item) {
 	}
 }
 
-void HistoryInner::savePhotoToFile(not_null<PhotoData*> photo) {
+void HistoryInner::savePhotoToFile(
+		not_null<PhotoData*> photo,
+		FullMsgId itemId) {
 	const auto media = photo->activeMediaView();
-	if (photo->isNull() || !media || !media->loaded()) {
+	if (photo->isNull() || !media) {
 		return;
 	}
 
-	auto filter = u"JPEG Image (*.jpg);;"_q + FileDialog::AllFilesFilter();
+	const auto filter = u"JPEG Image (*.jpg);;"_q
+		+ FileDialog::AllFilesFilter();
 	FileDialog::GetWritePath(
 		this,
 		tr::lng_save_photo(tr::now),
 		filter,
 		filedialogDefaultName(u"photo"_q, u".jpg"_q),
 		crl::guard(this, [=](const QString &result) {
-			if (!result.isEmpty()) {
+			if (result.isEmpty()) {
+				return;
+			} else if (media->loaded()) {
 				media->saveToFile(result);
+				return;
 			}
+
+			const auto origin = itemId
+				? Data::FileOrigin(itemId)
+				: Data::FileOrigin();
+
+			session().downloaderTaskFinished()
+				| rpl::filter([=] {
+					return media->loaded();
+				})
+				| rpl::take(1)
+				| rpl::on_next([=] {
+					if (!photo->isNull()) {
+						media->saveToFile(result);
+					}
+				}, lifetime());
+
+			photo->load(Data::PhotoSize::Large, origin);
 		}));
 }
-
 void HistoryInner::copyContextImage(
 		not_null<PhotoData*> photo,
 		FullMsgId itemId) {

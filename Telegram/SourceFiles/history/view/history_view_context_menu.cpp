@@ -41,6 +41,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/stickers/data_custom_emoji.h"
 #include "data/data_channel.h"
 #include "data/data_document.h"
+#include "data/data_file_origin.h"
 #include "data/data_file_click_handler.h"
 #include "data/data_forum_topic.h"
 #include "data/data_groups.h"
@@ -315,25 +316,46 @@ bool HasEditMessageAction(
 	return true;
 }
 
-void SavePhotoToFile(not_null<PhotoData*> photo) {
+void SavePhotoToFile(
+		not_null<PhotoData*> photo,
+		FullMsgId contextId,
+		not_null<ListWidget*> list) {
 	const auto media = photo->activeMediaView();
-	if (photo->isNull() || !media || !media->loaded()) {
+	if (photo->isNull() || !media) {
 		return;
 	}
 
-	const auto image = media->image(Data::PhotoSize::Large)->original(); // clazy:exclude=unused-non-trivial-variable
 	FileDialog::GetWritePath(
 		Core::App().getFileDialogParent(),
 		tr::lng_save_photo(tr::now),
 		u"JPEG Image (*.jpg);;"_q + FileDialog::AllFilesFilter(),
 		filedialogDefaultName(u"photo"_q, u".jpg"_q),
-		crl::guard(&photo->session(), [=](const QString &result) {
-			if (!result.isEmpty()) {
+		crl::guard(list, [=](const QString &result) {
+			if (result.isEmpty()) {
+				return;
+			} else if (media->loaded()) {
 				media->saveToFile(result);
+				return;
 			}
+
+			const auto origin = contextId
+				? Data::FileOrigin(contextId)
+				: Data::FileOrigin();
+
+			photo->session().downloaderTaskFinished()
+				| rpl::filter([=] {
+					return media->loaded();
+				})
+				| rpl::take(1)
+				| rpl::on_next([=] {
+					if (!photo->isNull()) {
+						media->saveToFile(result);
+					}
+				}, list->lifetime());
+
+			photo->load(Data::PhotoSize::Large, origin);
 		}));
 }
-
 void CopyImage(not_null<PhotoData*> photo) {
 	const auto media = photo->activeMediaView();
 	if (photo->isNull() || !media || !media->loaded()) {
@@ -361,13 +383,18 @@ void AddPhotoActions(
 		HistoryItem *item,
 		not_null<ListWidget*> list) {
 	const auto contextId = item ? item->fullId() : FullMsgId();
-	if (!list->hasCopyMediaRestriction(item)) {
+	const auto singleView = item
+		&& item->media()
+		&& item->media()->ttlSecondsSingleView();
+	if (!singleView && !list->hasCopyMediaRestriction(item)) {
 		menu->addAction(
 			tr::lng_context_save_image(tr::now),
 			base::fn_delayed(
 				st::defaultDropdownMenu.menu.ripple.hideDuration,
 				&photo->session(),
-				[=] { SavePhotoToFile(photo); }),
+				[=] {
+					SavePhotoToFile(photo, contextId, list);
+				}),
 			&st::menuIconSaveImage);
 		menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
 			const auto item = photo->owner().message(contextId);
@@ -388,7 +415,6 @@ void AddPhotoActions(
 			&st::menuIconStickers);
 	}
 }
-
 void SaveGif(
 		not_null<Window::SessionController*> controller,
 		FullMsgId itemId) {

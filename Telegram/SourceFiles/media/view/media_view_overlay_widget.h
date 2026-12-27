@@ -194,6 +194,8 @@ private:
 		None,
 		QuickSave,
 		SaveAs,
+		QuickSavePhoto,
+		SaveAsPhoto,
 	};
 	struct ContentGeometry {
 		QRectF rect;
