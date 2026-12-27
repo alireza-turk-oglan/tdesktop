@@ -629,6 +629,7 @@ iosMenuIconRight: 15px;
 iosMenu: Menu(menuWithIcons) {
 	itemPadding: margins(17px, 9px, 54px, 9px);
 	itemIconPosition: point(0px, 6px);
+	itemRightSkip: 41px;
 	separator: expandedMenuSeparator;
 	widthMin: 200px;
 }
