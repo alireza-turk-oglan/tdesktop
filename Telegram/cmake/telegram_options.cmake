@@ -111,10 +111,17 @@ elseif (NOT TDESKTOP_CANARY_COUNTER EQUAL 0 AND TDESKTOP_FORK_UPDATE_URL STREQUA
     message(FATAL_ERROR "TDESKTOP_CANARY_COUNTER requires a canary TDESKTOP_UPDATE_CHANNEL or TDESKTOP_FORK_UPDATE_URL.")
 endif()
 
+# The counter is different in every build, as a definition it would recompile
+# the whole target. This file is written only when the counter changes.
+set(tdesktop_counter_header ${CMAKE_CURRENT_BINARY_DIR}/gen/canary_counter.h)
+file(CONFIGURE OUTPUT ${tdesktop_counter_header} CONTENT
+    "#define TDESKTOP_CANARY_COUNTER ${TDESKTOP_CANARY_COUNTER}
+" @ONLY)
+
 target_compile_definitions(Telegram
 PRIVATE
     TDESKTOP_UPDATE_CHANNEL=${tdesktop_update_channel_value}
-    TDESKTOP_CANARY_COUNTER=${TDESKTOP_CANARY_COUNTER}
+    TDESKTOP_CANARY_COUNTER_HEADER="${tdesktop_counter_header}"
     TDESKTOP_CANARY_PRIVATE_CHANNEL_ID=${TDESKTOP_CANARY_PRIVATE_CHANNEL_ID}
     TDESKTOP_CANARY_METADATA_MSG_ID=${TDESKTOP_CANARY_METADATA_MSG_ID}
 )
