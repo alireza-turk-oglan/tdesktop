@@ -101,7 +101,7 @@ int BirthdayAge(Birthday date) {
 	if (!date.year()) {
 		return 0;
 	}
-	const auto now = QDate::currentDate();
+	const auto now = QDateTime::currentDateTime().date();
 	const auto day = QDate(date.year(), date.month(), date.day());
 	if (!day.isValid() || day >= now) {
 		return 0;
@@ -118,7 +118,7 @@ bool IsBirthdayToday(Birthday date) {
 	if (!date) {
 		return false;
 	}
-	const auto now = QDate::currentDate();
+	const auto now = QDateTime::currentDateTime().date();
 	return date.day() == now.day() && date.month() == now.month();
 }
 

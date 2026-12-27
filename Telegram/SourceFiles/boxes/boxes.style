@@ -868,3 +868,7 @@ translateBoxCopy: IconButton {
 	rippleAreaSize: 32px;
 	ripple: defaultRippleAnimationBgOver;
 }
+
+messageShotWidth: 480px;
+messageShotSkip: 8px;
+messageShotTileHeight: 900px;

@@ -3218,7 +3218,7 @@ void SessionController::showCalendar(ShowCalendarDescriptor &&descriptor) {
 			if (!history->isEmpty()) {
 				return history->blocks.front()->messages.front()->dateTime().date();
 			}
-			return QDate::currentDate();
+			return QDateTime::currentDateTime().date();
 		}
 		return startDate();
 	}();
@@ -3226,7 +3226,7 @@ void SessionController::showCalendar(ShowCalendarDescriptor &&descriptor) {
 		? requestedDate
 		: !currentPeerDate.isNull()
 		? currentPeerDate
-		: QDate::currentDate();
+		: QDateTime::currentDateTime().date();
 	const auto performJump = descriptor.customJump;
 	struct ButtonState {
 		enum class Type {

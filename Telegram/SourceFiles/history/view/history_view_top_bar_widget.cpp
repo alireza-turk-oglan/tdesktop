@@ -53,6 +53,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text.h"
 #include "ui/text/text_options.h"
 #include "ui/widgets/fields/input_field.h"
+#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/popup_menu.h"
@@ -369,11 +370,13 @@ bool TopBarWidget::createMenu(
 	if (!_activeChat.key || _menu) {
 		return false;
 	}
-	_menu = base::make_unique_q<Ui::PopupMenu>(
-		this,
-		withIcons
-			? st::popupMenuExpandedSeparator
-			: st::defaultPopupMenu);
+	if (withIcons) {
+		_menu = base::make_unique_q<Ui::IosPopupMenu>(this);
+	} else {
+		_menu = base::make_unique_q<Ui::PopupMenu>(
+			this,
+			st::defaultPopupMenu);
+	}
 	_menu->setDestroyedCallback([
 			weak = base::make_weak(this),
 			menu = _menu.get()] {
@@ -406,7 +409,7 @@ void TopBarWidget::showPeerMenu() {
 	if (!created) {
 		return;
 	}
-	const auto addAction = Ui::Menu::CreateAddActionCallback(_menu);
+	const auto addAction = Ui::CreateIosAddActionCallback(_menu.get());
 	Window::FillDialogsEntryMenu(_controller, _activeChat, addAction);
 	if (_menu->empty()) {
 		closeMenu();
@@ -439,7 +442,7 @@ void TopBarWidget::showGroupCallMenu(not_null<PeerData*> peer) {
 	if (!created) {
 		return;
 	}
-	const auto addAction = Ui::Menu::CreateAddActionCallback(_menu);
+	const auto addAction = Ui::CreateIosAddActionCallback(_menu.get());
 	Window::FillVideoChatMenu(_controller, _activeChat, addAction);
 	_menu->setForcedOrigin(Ui::PanelAnimation::Origin::TopRight);
 	_menu->popup(mapToGlobal(QPoint(

@@ -54,14 +54,20 @@ private:
         bool requested = false;
         bool peersReady = false;
         bool sponsoredReady = false;
+        bool phoneReady = false;
+        PeerData *byPhone = nullptr;
     };
 
     void requestPeers();
     void requestSponsored();
+    void requestByPhone(const QString &phone);
 
 	void finish(PeerSearchResult result);
 	void finishPeers(mtpRequestId requestId, PeerSearchResult result);
     void finishSponsored(mtpRequestId requestId, PeerSearchResult result);
+    void finishByPhone(mtpRequestId requestId, PeerData *peer);
+    void finishIfReady(const QString &query);
+    [[nodiscard]] PeerSearchResult withLocal(const CacheEntry &entry) const;
 
     const not_null<Main::Session*> _session;
     const Type _type;
@@ -72,6 +78,7 @@ private:
 	base::flat_map<QString, CacheEntry> _cache;
 	base::flat_map<mtpRequestId, QString> _peerRequests;
 	base::flat_map<mtpRequestId, QString> _sponsoredRequests;
+	base::flat_map<mtpRequestId, QString> _phoneRequests;
 
 };
 

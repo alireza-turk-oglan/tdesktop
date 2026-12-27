@@ -183,7 +183,7 @@ void Widget::fillTopBarMenu(const Ui::Menu::MenuCallback &addAction) {
 			.chat = Dialogs::Key(
 				controller()->session().data().history(
 					controller()->key().peer())),
-			.date = QDate::currentDate(),
+			.date = QDateTime::currentDateTime().date(),
 			.mediaPhoto = (type != Type::Video),
 			.mediaVideo = (type != Type::Photo),
 			.customJump = [=](FullMsgId id, Fn<void()> close) {

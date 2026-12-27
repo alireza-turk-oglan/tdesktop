@@ -519,8 +519,8 @@ Fn<bool(
 				showDateTimeBox(existingDate);
 			} else {
 				show->show(Box<Ui::CalendarBox>(Ui::CalendarBoxArgs{
-					.month = QDate::currentDate(),
-					.highlighted = QDate::currentDate(),
+					.month = QDateTime::currentDateTime().date(),
+					.highlighted = QDateTime::currentDateTime().date(),
 					.callback = [=](QDate chosen, Fn<void()> close) {
 						close();
 						const auto midday = QDateTime(

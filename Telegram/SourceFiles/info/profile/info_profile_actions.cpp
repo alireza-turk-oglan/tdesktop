@@ -127,7 +127,6 @@ namespace {
 
 constexpr auto kDay = Data::WorkingInterval::kDay;
 constexpr auto kPeerIdLinkIndex = uint16(1);
-constexpr auto kBotApiChannelIdShift = int64(1'000'000'000'000);
 
 class DraggableUrlClickHandler final : public UrlClickHandler {
 public:
@@ -294,15 +293,6 @@ void SetupAboutPeerIdDrag(
 				u"internal:~peer_id~:copy:"_q + id,
 				id));
 	}, label->lifetime());
-}
-
-[[nodiscard]] QString BotApiPeerId(not_null<PeerData*> peer) {
-	const auto bare = int64(peer->id.value & PeerId::kChatTypeMask);
-	return QString::number(peer->isChannel()
-		? (-kBotApiChannelIdShift - bare)
-		: peer->isChat()
-		? -bare
-		: bare);
 }
 
 [[nodiscard]] rpl::producer<bool> IsMutualContactValue(
@@ -523,7 +513,8 @@ void SetupAboutPeerIdDrag(
 	});
 	state->nonTrivial = state->hours.value() | rpl::map(AreNonTrivialHours);
 
-	const auto seconds = QTime::currentTime().msecsSinceStartOfDay() / 1000;
+	const auto now = QDateTime::currentDateTime().time();
+	const auto seconds = now.msecsSinceStartOfDay() / 1000;
 	const auto inMinute = seconds % 60;
 	const auto firstTick = inMinute ? (61 - inMinute) : 1;
 	state->time = rpl::single(rpl::empty) | rpl::then(
@@ -1720,7 +1711,7 @@ BlockPart DetailsFiller::makeInfo() {
 			});
 	};
 	const auto addPeerIdLine = [&] {
-		const auto id = BotApiPeerId(_peer);
+		const auto id = Data::BotApiPeerId(_peer);
 		const auto url = u"internal:~peer_id~:copy:"_q + id;
 		const auto label = addInfoOneLine(
 			tr::lng_info_id_label(),

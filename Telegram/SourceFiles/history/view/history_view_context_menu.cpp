@@ -24,6 +24,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/call_delayed.h"
 #include "base/unixtime.h"
 #include "boxes/delete_messages_box.h"
+#include "boxes/message_details_box.h"
+#include "boxes/message_shot_box.h"
 #include "boxes/moderate_messages_box.h"
 #include "boxes/pin_messages_box.h"
 #include "boxes/report_messages_box.h"
@@ -99,6 +101,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
 #include "ui/widgets/fields/input_field.h"
+#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/menu/menu_common.h"
@@ -467,7 +470,7 @@ void AddDocumentActions(
 	const auto sending = item && item->isSending();
 	if (!sending && document->sticker() && !document->sticker()->set) {
 		Api::AddAddToOwnedSetAction(
-			Ui::Menu::CreateAddActionCallback(menu),
+			Ui::CreateIosAddActionCallback(menu),
 			controller->uiShow(),
 			document);
 	}
@@ -1095,7 +1098,8 @@ bool AddDeleteSelectedAction(
 		return false;
 	}
 
-	menu->addAction(tr::lng_context_delete_selected(tr::now), [=] {
+	const auto text = tr::lng_context_delete_selected(tr::now);
+	Ui::AddDeleteMenuAction(menu, text, [=] {
 		const auto clear = crl::guard(list, [=] { list->cancelSelection(); });
 		if (ranges::all_of(request.selectedItems, &SelectedItem::ephemeral)) {
 			const auto owner = &request.navigation->session().data();
@@ -1118,7 +1122,7 @@ bool AddDeleteSelectedAction(
 			std::move(items));
 		box->setDeleteConfirmedCallback(clear);
 		request.navigation->parentController()->show(std::move(box));
-	}, &st::menuIconDelete);
+	});
 	return true;
 }
 
@@ -1299,6 +1303,7 @@ bool AddClearSelectionAction(
 	if (!request.overSelection || request.selectedItems.empty()) {
 		return false;
 	}
+	Ui::AddIosMenuGap(menu);
 	menu->addAction(tr::lng_context_clear_selection(tr::now), [=] {
 		list->cancelSelection();
 	}, &st::menuIconSelect);
@@ -1322,6 +1327,7 @@ bool AddSelectMessageAction(
 	const auto owner = &item->history()->owner();
 	const auto itemId = item->fullId();
 	const auto asGroup = (request.pointState != PointState::GroupPart);
+	Ui::AddIosMenuGap(menu);
 	menu->addAction(tr::lng_context_select_msg(tr::now), [=] {
 		if (const auto item = owner->message(itemId)) {
 			if (asGroup) {
@@ -1401,6 +1407,16 @@ void AddMessageActions(
 	AddForwardAction(menu, request, list);
 	AddOfferAction(menu, request, list);
 	AddSendNowAction(menu, request, list);
+	if (request.overSelection && !request.selectedItems.empty()) {
+		AddMessageShotAction(
+			menu,
+			list->controller(),
+			ranges::views::all(
+				request.selectedItems
+			) | ranges::views::transform(
+				&SelectedItem::msgId
+			) | ranges::to_vector);
+	}
 	AddDeleteAction(menu, request, list);
 	AddDownloadFilesAction(menu, request, list);
 	AddSaveRichHtmlAction(menu, request, list);
@@ -1411,6 +1427,11 @@ void AddMessageActions(
 			menu,
 			list->controller()->uiShow(),
 			request.item);
+	}
+	if (request.item
+		&& !request.overSelection
+		&& request.selectedItems.empty()) {
+		AddMessageInfoActions(menu, request.item, list->controller());
 	}
 	AddSelectionAction(menu, request, list);
 	if (request.item && request.selectedItems.empty()) {
@@ -1973,7 +1994,7 @@ void FillContextMenuItems(
 				Window::AddSendMoneyAction(
 					list->controller(),
 					user,
-					Ui::Menu::CreateAddActionCallback(result));
+					Ui::CreateIosAddActionCallback(result.get()));
 			}
 		}
 		if (const auto document = media ? media->getDocument() : nullptr) {
@@ -2066,9 +2087,8 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 		: QByteArray();
 	const auto hasPollOption = !pollOption.isEmpty() && item;
 
-	auto result = base::make_unique_q<Ui::PopupMenu>(
-		list,
-		st::popupMenuWithIcons);
+	auto result = base::unique_qptr<Ui::PopupMenu>(
+		base::make_unique_q<Ui::IosPopupMenu>(list));
 
 	// Build the full message menu.
 	FillContextMenuItems(result, list, request, hasPollOption);
@@ -3094,6 +3114,35 @@ void AddEmojiPacksAction(
 		CollectEmojiPacks(item, source),
 		source,
 		controller);
+}
+
+void AddMessageInfoActions(
+		not_null<Ui::PopupMenu*> menu,
+		not_null<HistoryItem*> item,
+		not_null<Window::SessionController*> controller) {
+	if (!item->isRegular() || item->isService() || item->isSponsored()) {
+		return;
+	}
+	const auto itemId = item->fullId();
+	const auto history = item->history();
+	const auto from = item->from();
+	if ((history->peer->isChat() || history->peer->isMegagroup())
+		&& from != history->peer) {
+		const auto text = tr::lng_context_messages_from(
+			tr::now,
+			lt_user,
+			from->shortName(),
+			Ui::Text::FixAmpersandInAction);
+		menu->addAction(text, [=] {
+			controller->searchInChat(history, from);
+		}, &st::menuIconSearch);
+	}
+	AddMessageShotAction(menu, controller, { itemId });
+	menu->addAction(tr::lng_context_message_details(tr::now), [=] {
+		if (const auto item = history->owner().message(itemId)) {
+			controller->show(Box(MessageDetailsBox, item));
+		}
+	}, &st::menuIconInfo);
 }
 
 void AddSelectRestrictionAction(

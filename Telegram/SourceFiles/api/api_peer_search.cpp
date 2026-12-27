@@ -9,8 +9,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "api/api_single_message_search.h"
 #include "apiwrap.h"
+#include "countries/countries_instance.h"
+#include "data/data_peer.h"
 #include "data/data_session.h"
+#include "data/data_user.h"
 #include "dialogs/ui/chat_search_in.h" // IsHashOrCashtagSearchQuery
+#include "history/history.h"
 #include "main/main_session.h"
 
 namespace Api {
@@ -18,6 +22,77 @@ namespace {
 
 constexpr auto kMinSponsoredQueryLength = 4;
 constexpr auto kTypedLimit = 50;
+constexpr auto kMinPhoneLength = 10;
+constexpr auto kMaxPhoneLength = 15;
+
+[[nodiscard]] bool OnlyDigits(const QString &text) {
+	return !text.isEmpty() && ranges::all_of(text, [](QChar ch) {
+		return ch >= '0' && ch <= '9';
+	});
+}
+
+[[nodiscard]] QString WesternDigits(QString text) {
+	for (auto &ch : text) {
+		if (const auto digit = ch.digitValue(); digit >= 0) {
+			ch = QChar('0' + digit);
+		}
+	}
+	return text;
+}
+
+// Digits with the country code or an empty string if it is not a phone.
+[[nodiscard]] QString PhoneFromQuery(
+		const QString &query,
+		const QString &selfPhone) {
+	static const auto kSeparators = QRegularExpression(u"[\\s\\-()]"_q);
+	auto phone = WesternDigits(query).remove(kSeparators);
+	const auto international = phone.startsWith('+')
+		|| phone.startsWith(u"00"_q);
+	if (phone.startsWith('+')) {
+		phone = phone.mid(1);
+	} else if (international) {
+		phone = phone.mid(2);
+	} else if (phone.startsWith('0')) {
+		phone = Countries::Instance().format({
+			.phone = selfPhone,
+			.onlyCode = true,
+		}).code + phone.mid(1);
+	}
+	return (OnlyDigits(phone)
+		&& phone.size() >= kMinPhoneLength
+		&& phone.size() <= kMaxPhoneLength)
+		? phone
+		: QString();
+}
+
+// Accepts plain ids and the ones from the Bot API: -123 and -100123.
+[[nodiscard]] std::vector<PeerId> PeerIdsFromQuery(const QString &query) {
+	const auto text = WesternDigits(query.trimmed());
+	const auto negative = text.startsWith('-');
+	const auto digits = negative ? text.mid(1) : text;
+	if (!OnlyDigits(digits)) {
+		return {};
+	}
+	const auto parse = [](const QString &digits) {
+		const auto value = digits.toULongLong();
+		return (value <= PeerId::kChatTypeMask) ? value : 0;
+	};
+	auto result = std::vector<PeerId>();
+	const auto bare = parse(digits);
+	if (bare && !negative) {
+		result.push_back(peerFromUser(UserId(bare)));
+		result.push_back(peerFromChannel(ChannelId(bare)));
+	}
+	if (bare) {
+		result.push_back(peerFromChat(ChatId(bare)));
+	}
+	if (negative && digits.startsWith(u"100"_q)) {
+		if (const auto channel = parse(digits.mid(3))) {
+			result.push_back(peerFromChannel(ChannelId(channel)));
+		}
+	}
+	return result;
+}
 
 } // namespace
 
@@ -43,8 +118,8 @@ void PeerSearch::request(
 		return;
 	}
 	auto &cache = _cache[_query];
-	if (cache.peersReady && cache.sponsoredReady) {
-		finish(cache.result);
+	if (cache.peersReady && cache.sponsoredReady && cache.phoneReady) {
+		finish(withLocal(cache));
 		return;
 	} else if (type == RequestType::CacheOnly) {
 		_callback = nullptr;
@@ -59,6 +134,17 @@ void PeerSearch::request(
 		cache.sponsoredReady = true;
 	} else {
 		requestSponsored();
+	}
+	const auto phone = (_type == Type::WithSponsored)
+		? PhoneFromQuery(_query, _session->user()->phone())
+		: QString();
+	if (phone.isEmpty()) {
+		cache.phoneReady = true;
+	} else if (const auto user = _session->data().userByPhone(phone)) {
+		cache.byPhone = user;
+		cache.phoneReady = true;
+	} else {
+		requestByPhone(phone);
 	}
 	requestPeers();
 }
@@ -130,6 +216,23 @@ void PeerSearch::requestSponsored() {
 	_sponsoredRequests.emplace(requestId, _query);
 }
 
+void PeerSearch::requestByPhone(const QString &phone) {
+	const auto requestId = _session->api().request(MTPcontacts_ResolvePhone(
+		MTP_string(phone)
+	)).done([=](
+			const MTPcontacts_ResolvedPeer &result,
+			mtpRequestId requestId) {
+		const auto &data = result.data();
+		_session->data().processUsers(data.vusers());
+		_session->data().processChats(data.vchats());
+		const auto peerId = peerFromMTP(data.vpeer());
+		finishByPhone(requestId, _session->data().peerLoaded(peerId));
+	}).fail([=](const MTP::Error &error, mtpRequestId requestId) {
+		finishByPhone(requestId, nullptr);
+	}).handleFloodErrors().send();
+	_phoneRequests.emplace(requestId, _query);
+}
+
 void PeerSearch::finishPeers(
 		mtpRequestId requestId,
 		PeerSearchResult result) {
@@ -140,9 +243,7 @@ void PeerSearch::finishPeers(
 	cache.peersReady = true;
 	cache.result.my = std::move(result.my);
 	cache.result.peers = std::move(result.peers);
-	if (cache.sponsoredReady && _query == *query) {
-		finish(cache.result);
-	}
+	finishIfReady(*query);
 }
 
 void PeerSearch::finishSponsored(
@@ -154,9 +255,53 @@ void PeerSearch::finishSponsored(
 	auto &cache = _cache[*query];
 	cache.sponsoredReady = true;
 	cache.result.sponsored = std::move(result.sponsored);
-	if (cache.peersReady && _query == *query) {
-		finish(cache.result);
+	finishIfReady(*query);
+}
+
+void PeerSearch::finishByPhone(mtpRequestId requestId, PeerData *peer) {
+	const auto query = _phoneRequests.take(requestId);
+	Assert(query.has_value());
+
+	auto &cache = _cache[*query];
+	cache.phoneReady = true;
+	cache.byPhone = peer;
+	finishIfReady(*query);
+}
+
+void PeerSearch::finishIfReady(const QString &query) {
+	const auto &cache = _cache[query];
+	if (cache.peersReady
+		&& cache.sponsoredReady
+		&& cache.phoneReady
+		&& _query == query) {
+		finish(withLocal(cache));
 	}
+}
+
+PeerSearchResult PeerSearch::withLocal(const CacheEntry &entry) const {
+	auto result = entry.result;
+	if (_type != Type::WithSponsored) {
+		return result;
+	}
+	auto found = std::vector<not_null<PeerData*>>();
+	if (const auto peer = entry.byPhone) {
+		found.push_back(peer);
+	}
+	for (const auto id : PeerIdsFromQuery(result.query)) {
+		if (const auto peer = _session->data().peerLoaded(id)) {
+			found.push_back(peer);
+		}
+	}
+	for (const auto &peer : found) {
+		const auto history = _session->data().historyLoaded(peer);
+		auto &list = (history && history->inChatList())
+			? result.my
+			: result.peers;
+		if (!ranges::contains(list, peer)) {
+			list.insert(begin(list), peer);
+		}
+	}
+	return result;
 }
 
 void PeerSearch::finish(PeerSearchResult result) {
@@ -173,6 +318,9 @@ void PeerSearch::clear() {
 		_session->api().request(requestId).cancel();
 	}
 	for (const auto &[requestId, query] : base::take(_sponsoredRequests)) {
+		_session->api().request(requestId).cancel();
+	}
+	for (const auto &[requestId, query] : base::take(_phoneRequests)) {
 		_session->api().request(requestId).cancel();
 	}
 }

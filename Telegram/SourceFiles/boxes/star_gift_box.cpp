@@ -314,7 +314,7 @@ int TextBubblePart::elisionLines() const {
 		return (date.day() == birthday.day())
 			&& (date.month() == birthday.month());
 	};
-	const auto now = QDate::currentDate();
+	const auto now = QDateTime::currentDateTime().date();
 	return is(now) || is(now.addDays(1)) || is(now.addDays(-1));
 }
 
@@ -2031,8 +2031,9 @@ Controller::Controller(not_null<Main::Session*> session, PickCallback pick)
 						lt_emoji,
 						Data::BirthdayCake());
 				}
-				const auto yesterday = QDate::currentDate().addDays(-1);
-				const auto tomorrow = QDate::currentDate().addDays(1);
+				const auto today = QDateTime::currentDateTime().date();
+				const auto yesterday = today.addDays(-1);
+				const auto tomorrow = today.addDays(1);
 				if (date.day() == yesterday.day()
 						&& date.month() == yesterday.month()) {
 					return tr::lng_gift_list_birthday_status_yesterday(

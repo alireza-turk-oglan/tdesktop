@@ -184,6 +184,9 @@ inline auto PeerFullFlagValue(
 [[nodiscard]] rpl::producer<AllowedReactions> PeerAllowedReactionsValue(
 	not_null<PeerData*> peer);
 
+// The id in the same format as in the Telegram Bot API.
+[[nodiscard]] QString BotApiPeerId(not_null<PeerData*> peer);
+
 [[nodiscard]] int UniqueReactionsLimit(not_null<PeerData*> peer);
 [[nodiscard]] rpl::producer<int> UniqueReactionsLimitValue(
 	not_null<PeerData*> peer);

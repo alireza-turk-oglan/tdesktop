@@ -172,6 +172,9 @@ public:
 	}
 
 	void setBubblesBackground(QImage image);
+	[[nodiscard]] const QImage &bubblesBackgroundPrepared() const {
+		return _bubblesBackgroundPrepared;
+	}
 	[[nodiscard]] const BubblePattern *bubblesBackgroundPattern() const {
 		return _bubblesBackgroundPattern.get();
 	}

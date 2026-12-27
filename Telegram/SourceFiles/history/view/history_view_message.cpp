@@ -5638,10 +5638,13 @@ void Message::validateFromNameText(PeerData *from) const {
 			from->name(),
 			Ui::NameTextOptions());
 	}
-	if (from->isPremium()
-		|| (from->isChannel()
-			&& from->emojiStatusId()
-			&& from != history()->peer)) {
+	const auto statusHidden = (context() == Context::MediaEditor)
+		&& !delegate()->elementEditorShowsNameStatus();
+	if (!statusHidden
+		&& (from->isPremium()
+			|| (from->isChannel()
+				&& from->emojiStatusId()
+				&& from != history()->peer))) {
 		if (!_fromNameStatus) {
 			_fromNameStatus = std::make_unique<FromNameStatus>();
 			const auto size = st::emojiSize;

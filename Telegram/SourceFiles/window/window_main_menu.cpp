@@ -87,14 +87,14 @@ constexpr auto kPlayStatusLimit = 2;
 
 [[nodiscard]] bool CanCheckSpecialEvent() {
 	static const auto result = [] {
-		const auto now = QDate::currentDate();
+		const auto now = QDateTime::currentDateTime().date();
 		return (now.month() == 12) || (now.month() == 1 && now.day() == 1);
 	}();
 	return result;
 }
 
 [[nodiscard]] bool CheckSpecialEvent() {
-	const auto now = QDate::currentDate();
+	const auto now = QDateTime::currentDateTime().date();
 	return (now.month() == 12 && now.day() >= 24)
 		|| (now.month() == 1 && now.day() == 1);
 }

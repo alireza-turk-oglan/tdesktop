@@ -321,7 +321,7 @@ void GroupCallBar::paintTitleAndStatus(QPainter &p) {
 		const auto time = QLocale().toString(
 			parsed.time(),
 			QLocale::ShortFormat);
-		const auto today = QDate::currentDate();
+		const auto today = QDateTime::currentDateTime().date();
 		if (date == today) {
 			return tr::lng_group_call_starts_today(tr::now, lt_time, time);
 		} else if (date == today.addDays(1)) {

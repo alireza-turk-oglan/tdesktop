@@ -257,7 +257,7 @@ std::unique_ptr<PeerListRow> InactiveController::createRow(
 		TimeId date) const {
 	auto result = std::make_unique<PeerListRow>(peer);
 	const auto active = base::unixtime::parse(date).date();
-	const auto now = QDate::currentDate();
+	const auto now = QDateTime::currentDateTime().date();
 	const auto time = [&] {
 		const auto days = active.daysTo(now);
 		if (now < active) {

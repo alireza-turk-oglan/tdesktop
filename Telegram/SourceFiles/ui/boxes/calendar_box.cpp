@@ -84,7 +84,7 @@ void FillMonthYearPicker(
 
 	const auto effectiveMaxDate = maxDate.isValid()
 		? maxDate
-		: QDate::currentDate().addDays(365);
+		: QDateTime::currentDateTime().date().addDays(365);
 	const auto shown = Lang::ToCalendar(current);
 	const auto min = Lang::ToCalendar(minDate);
 	const auto max = Lang::ToCalendar(maxDate);

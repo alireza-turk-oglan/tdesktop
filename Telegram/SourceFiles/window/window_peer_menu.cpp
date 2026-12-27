@@ -35,6 +35,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/choose_filter_box.h"
 #include "boxes/create_poll_box.h"
 #include "boxes/delete_messages_box.h"
+#include "boxes/delete_own_messages_box.h"
 #include "boxes/edit_todo_list_box.h"
 #include "boxes/max_invite_box.h"
 #include "boxes/moderate_messages_box.h"
@@ -323,6 +324,7 @@ private:
 	void addToggleUnreadMark();
 	void addToggleArchive();
 	void addClearHistory();
+	void addDeleteOwnMessages();
 	void addDeleteChat();
 	void addLeaveChat();
 	void addJoinChat();
@@ -913,6 +915,17 @@ void Filler::addClearHistory() {
 		tr::lng_profile_clear_history(tr::now),
 		ClearHistoryHandler(_controller, _peer),
 		&st::menuIconClear);
+}
+
+void Filler::addDeleteOwnMessages() {
+	if (_topic || _sublist || !CanDeleteOwnMessages(_peer)) {
+		return;
+	}
+	const auto peer = _peer;
+	const auto controller = _controller;
+	_addAction(tr::lng_own_messages_delete(tr::now), [=] {
+		controller->show(Box(DeleteOwnMessagesBox, peer));
+	}, &st::menuIconDelete);
 }
 
 void Filler::addDeleteChat() {
@@ -2023,6 +2036,7 @@ void Filler::fillHistoryActions() {
 	addExportChat();
 	addTranslate();
 	addReport();
+	addDeleteOwnMessages();
 	addClearHistory();
 	addDeleteChat();
 	addLeaveChat();

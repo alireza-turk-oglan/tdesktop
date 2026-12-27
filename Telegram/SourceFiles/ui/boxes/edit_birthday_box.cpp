@@ -53,7 +53,7 @@ void EditBirthdayBox(
 			startIndex);
 	};
 
-	const auto nowDate = QDate::currentDate();
+	const auto nowDate = QDateTime::currentDateTime().date();
 	const auto nowYear = nowDate.year();
 	const auto nowMonth = nowDate.month();
 	const auto nowDay = nowDate.day();

@@ -822,7 +822,7 @@ rpl::producer<QString> BirthdayValueText(
 		return rpl::single() | rpl::then(
 			base::timer_each(60 * crl::time(1000))
 		) | rpl::map([] {
-			return QDate::currentDate();
+			return QDateTime::currentDateTime().date();
 		}) | rpl::distinct_until_changed(
 		) | rpl::map([=] {
 			const auto today = Data::IsBirthdayToday(value);
