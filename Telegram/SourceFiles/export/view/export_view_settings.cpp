@@ -566,7 +566,7 @@ void SettingsWidget::editDateLimit(
 		? base::unixtime::parse(max).date()
 		: min
 		? base::unixtime::parse(min).date()
-		: QDate::currentDate();
+		: QDateTime::currentDateTime().date();
 	const auto month = highlighted;
 	const auto shared = std::make_shared<base::weak_qptr<Ui::CalendarBox>>();
 	const auto finalize = [=](not_null<Ui::CalendarBox*> box) {
@@ -594,7 +594,7 @@ void SettingsWidget::editDateLimit(
 			: QDate(2013, 8, 1)), // Telegram was launched in August 2013 :)
 		.maxDate = (max
 			? base::unixtime::parse(max).date()
-			: QDate::currentDate()),
+			: QDateTime::currentDateTime().date()),
 	});
 	*shared = base::make_weak(box.data());
 	_showBoxCallback(std::move(box));

@@ -103,7 +103,7 @@ QString FormatDateTime(QDateTime date) {
 }
 
 QString FormatDateTimeSavedFrom(QDateTime dateTime) {
-	const auto current = QDate::currentDate();
+	const auto current = QDateTime::currentDateTime().date();
 	const auto date = dateTime.date();
 	const auto timeStr = QLocale().toString(
 		dateTime.time(),

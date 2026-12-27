@@ -141,8 +141,9 @@ void ScheduleGroupCallBox(
 			QDateTime::currentDateTime().addSecs(12));
 	};
 	const auto max = [] {
+		const auto today = QDateTime::currentDateTime().date();
 		return base::unixtime::serialize(
-			QDateTime(QDate::currentDate().addDays(8), QTime(0, 0))) - 1;
+			QDateTime(today.addDays(8), QTime(0, 0))) - 1;
 	};
 
 	// At least half an hour later, at zero minutes/seconds.

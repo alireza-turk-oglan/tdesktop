@@ -23,7 +23,7 @@ constexpr auto kDaysInLeapCycle = kLeapCycle * 365 + 8;
 base::options::toggle OptionJalaliCalendar({
 	.id = kOptionJalaliCalendar,
 	.name = "Persian (Jalali) calendar",
-	.description = "Show dates in the Persian calendar.",
+	.description = "Show dates in the Persian calendar and the time in Iran.",
 	.defaultValue = true,
 	.restartRequired = true,
 });

@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "lang/lang_keys.h"
 #include "ui/effects/ripple_animation.h"
+#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/painter.h"
 
@@ -26,6 +27,7 @@ public:
 	ActionWithTimer(
 		not_null<Menu::Menu*> parent,
 		const style::Menu &st,
+		not_null<const style::icon*> icon,
 		TimeId destroyAt,
 		Fn<void()> callback,
 		Fn<void()> destroyByTimerCallback);
@@ -43,6 +45,7 @@ private:
 	void paint(QPainter &p);
 
 	const style::Menu &_st;
+	const not_null<const style::icon*> _icon;
 	const TimeId _destroyAt = 0;
 	const Fn<void()> _destroyByTimerCallback;
 	const crl::time _startedAt = 0;
@@ -65,11 +68,13 @@ TextParseOptions MenuTextOptions = {
 ActionWithTimer::ActionWithTimer(
 	not_null<Menu::Menu*> parent,
 	const style::Menu &st,
+	not_null<const style::icon*> icon,
 	TimeId destroyAt,
 	Fn<void()> callback,
 	Fn<void()> destroyByTimerCallback)
 : ItemBase(parent, st)
 , _st(st)
+, _icon(icon)
 , _destroyAt(destroyAt)
 , _destroyByTimerCallback(destroyByTimerCallback)
 , _startedAt(crl::now())
@@ -106,7 +111,7 @@ void ActionWithTimer::paint(QPainter &p) {
 		+ _st.itemStyle.font->height
 		+ _st.itemPadding.bottom();
 	const auto deltaHeight = _height - normalHeight;
-	st::menuIconDelete.paint(
+	_icon->paint(
 		p,
 		_st.itemIconPosition + QPoint(0, deltaHeight / 2),
 		width());
@@ -225,18 +230,24 @@ base::unique_qptr<Menu::ItemBase> DeleteMessageContextAction(
 		Fn<void()> callback,
 		TimeId destroyAt,
 		Fn<void()> destroyByTimerCallback) {
+	const auto attention = IosMenuAttentionStyle(menu);
+	const auto &st = attention ? *attention : menu->st();
+	const auto icon = attention
+		? &st::menuIconDeleteAttention
+		: &st::menuIconDelete;
 	if (destroyAt <= 0) {
 		return base::make_unique_q<Menu::Action>(
 			menu,
-			menu->st(),
+			st,
 			tr::lng_context_delete_msg(tr::now),
 			std::move(callback),
-			&st::menuIconDelete,
-			&st::menuIconDelete);
+			icon,
+			icon);
 	}
 	return base::make_unique_q<ActionWithTimer>(
 		menu,
-		menu->st(),
+		st,
+		icon,
 		destroyAt,
 		std::move(callback),
 		std::move(destroyByTimerCallback));

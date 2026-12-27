@@ -3010,7 +3010,8 @@ void Element::refreshReactions() {
 	using namespace Reactions;
 	auto reactionsData = InlineListDataFromMessage(this);
 	if (reactionsData.reactions.empty()
-		|| context() == Context::MediaEditor) {
+		|| (context() == Context::MediaEditor
+			&& !delegate()->elementEditorShowsReactions())) {
 		setReactions(nullptr);
 		return;
 	}

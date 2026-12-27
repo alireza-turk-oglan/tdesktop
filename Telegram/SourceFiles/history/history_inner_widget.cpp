@@ -22,6 +22,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "boxes/about_sponsored_box.h"
 #include "boxes/delete_messages_box.h"
+#include "boxes/message_shot_box.h"
 #include "boxes/moderate_messages_box.h"
 #include "boxes/pin_messages_box.h"
 #include "boxes/report_messages_box.h"
@@ -119,6 +120,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/reaction_fly_animation.h"
 #include "ui/text/text_isolated_emoji.h"
 #include "ui/text/text_utilities.h"
+#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/menu/menu_multiline_action.h"
 #include "ui/widgets/elastic_scroll.h"
@@ -3003,7 +3005,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				_dragStateItem ? _dragStateItem->fullId() : FullMsgId()));
 		return;
 	}
-	_menu = base::make_unique_q<Ui::PopupMenu>(this, st::popupMenuWithIcons);
+	_menu = base::make_unique_q<Ui::IosPopupMenu>(this);
 	if (linkUserpicPeerId) {
 		_widget->fillSenderUserpicMenu(
 			_menu.get(),
@@ -3028,7 +3030,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					});
 				return moderateItem;
 			}(),
-			Ui::Menu::CreateAddActionCallback(_menu.get()));
+			Ui::CreateIosAddActionCallback(_menu.get()));
 		if (_menu->empty()) {
 			_menu = nullptr;
 		} else {
@@ -3213,7 +3215,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				document,
 				controller);
 			HistoryView::AddSaveDocumentAction(
-				Ui::Menu::CreateAddActionCallback(_menu),
+				Ui::CreateIosAddActionCallback(_menu.get()),
 				item,
 				document,
 				controller);
@@ -3268,6 +3270,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 	const auto addSelectMessageAction = [&](not_null<HistoryItem*> item) {
 		if (item->canBeSelected() && !hasSelectRestriction()) {
 			const auto itemId = item->fullId();
+			Ui::AddIosMenuGap(_menu.get());
 			_menu->addAction(tr::lng_context_select_msg(tr::now), [=] {
 				if (const auto item = session->data().message(itemId)) {
 					if ([[maybe_unused]] const auto view = viewByItem(item)) {
@@ -3524,10 +3527,12 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				}, &st::menuIconForward);
 			}
 			if (selectedState.count > 0 && selectedState.canDeleteCount == selectedState.count) {
-				_menu->addAction(tr::lng_context_delete_selected(tr::now), [=] {
-					_widget->confirmDeleteSelected();
-				}, &st::menuIconDelete);
+				Ui::AddDeleteMenuAction(
+					_menu.get(),
+					tr::lng_context_delete_selected(tr::now),
+					[=] { _widget->confirmDeleteSelected(); });
 			}
+			AddMessageShotAction(_menu.get(), controller, getSelectedItems());
 			addPinSelectedActions();
 			if (selectedState.count > 0 && !hasCopyRestrictionForSelected()) {
 				Menu::AddDownloadFilesAction(
@@ -3541,6 +3546,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					selectedItemsForExport(),
 					this);
 			}
+			Ui::AddIosMenuGap(_menu.get());
 			_menu->addAction(tr::lng_context_clear_selection(tr::now), [=] {
 				_widget->clearSelected();
 			}, &st::menuIconSelect);
@@ -3586,6 +3592,9 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					_menu,
 					_controller->uiShow(),
 					item);
+			}
+			if (isUponSelected != -2) {
+				HistoryView::AddMessageInfoActions(_menu, item, controller);
 			}
 			addSelectMessageAction(item);
 			if (isUponSelected != -2) {
@@ -3635,7 +3644,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			: nullptr;
 		if (sponsored) {
 			Menu::FillSponsored(
-				Ui::Menu::CreateAddActionCallback(_menu),
+				Ui::CreateIosAddActionCallback(_menu.get()),
 				controller->uiShow(),
 				sponsored->fullId());
 		}
@@ -3702,7 +3711,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 							}, &st::menuIconStickers);
 						} else if (!sending) {
 							Api::AddAddToOwnedSetAction(
-								Ui::Menu::CreateAddActionCallback(_menu),
+								Ui::CreateIosAddActionCallback(_menu.get()),
 								_controller->uiShow(),
 								document);
 						}
@@ -3753,7 +3762,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						Window::AddSendMoneyAction(
 							controller,
 							user,
-							Ui::Menu::CreateAddActionCallback(_menu));
+							Ui::CreateIosAddActionCallback(_menu.get()));
 					}
 				}
 				if (!item->isService() && view && actionText.isEmpty()) {
@@ -3844,10 +3853,12 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				}, &st::menuIconForward);
 			}
 			if (selectedState.count > 0 && selectedState.count == selectedState.canDeleteCount) {
-				_menu->addAction(tr::lng_context_delete_selected(tr::now), [=] {
-					_widget->confirmDeleteSelected();
-				}, &st::menuIconDelete);
+				Ui::AddDeleteMenuAction(
+					_menu.get(),
+					tr::lng_context_delete_selected(tr::now),
+					[=] { _widget->confirmDeleteSelected(); });
 			}
+			AddMessageShotAction(_menu.get(), controller, getSelectedItems());
 			addPinSelectedActions();
 			if (selectedState.count > 0 && !hasCopyRestrictionForSelected()) {
 				Menu::AddDownloadFilesAction(
@@ -3861,6 +3872,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					selectedItemsForExport(),
 					this);
 			}
+			Ui::AddIosMenuGap(_menu.get());
 			_menu->addAction(tr::lng_context_clear_selection(tr::now), [=] {
 				_widget->clearSelected();
 			}, &st::menuIconSelect);
@@ -3909,6 +3921,12 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					_menu,
 					_controller->uiShow(),
 					item);
+			}
+			if (isUponSelected != -2) {
+				HistoryView::AddMessageInfoActions(
+					_menu,
+					partItemOrLeader,
+					controller);
 			}
 			addSelectMessageAction(partItemOrLeader);
 			if (isUponSelected != -2) {

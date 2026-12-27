@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/update_checker.h"
 #include "core/sandbox.h"
 #include "core/version.h"
+#include "lang/lang_jalali.h"
 #include "base/concurrent_timer.h"
 
 #include <QtCore/QLoggingCategory>
@@ -311,6 +312,23 @@ base::options::toggle OptionFractionalScalingEnabled({
 	.restartRequired = true,
 });
 
+// The Persian calendar comes with the time in Iran, without daylight saving.
+void InitTimeZone() {
+	if (!Lang::JalaliCalendar()) {
+		return;
+	}
+#ifdef Q_OS_WIN
+	_wputenv_s(L"TZ", L"IRT-3:30");
+	_tzset();
+
+	// The C runtime keeps its copy, launched programs should not get it.
+	SetEnvironmentVariableW(L"TZ", nullptr);
+#else // Q_OS_WIN
+	qputenv("TZ", "IRT-3:30");
+	tzset();
+#endif // !Q_OS_WIN
+}
+
 } // namespace
 
 const char kOptionFractionalScalingEnabled[] = "fractional-scaling-enabled";
@@ -401,6 +419,7 @@ int Launcher::exec() {
 	base::options::init(cWorkingDir() + "tdata/experimental_options.json");
 
 	// Must be called after options are inited.
+	InitTimeZone();
 	initHighDpi();
 	initFFmpegMessageLogging();
 	av_max_alloc(kFFmpegMaxAllocation);

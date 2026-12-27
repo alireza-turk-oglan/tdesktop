@@ -649,6 +649,16 @@ const AllowedReactions &PeerAllowedReactions(not_null<PeerData*> peer) {
 	});
 }
 
+QString BotApiPeerId(not_null<PeerData*> peer) {
+	constexpr auto kChannelIdShift = int64(1'000'000'000'000);
+	const auto bare = int64(peer->id.value & PeerId::kChatTypeMask);
+	return QString::number(peer->isChannel()
+		? (-kChannelIdShift - bare)
+		: peer->isChat()
+		? -bare
+		: bare);
+}
+
 int UniqueReactionsLimit(not_null<PeerData*> peer) {
 	if (const auto channel = peer->asChannel()) {
 		if (const auto limit = channel->allowedReactions().maxCount) {

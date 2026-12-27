@@ -30,7 +30,8 @@ inline QString langDateMaybeWithYear(
 		return u"MONTH_ERR"_q;
 	};
 	const auto year = shown.year;
-	const auto current = Lang::ToCalendar(QDate::currentDate());
+	const auto current = Lang::ToCalendar(
+		QDateTime::currentDateTime().date());
 	const auto currentYear = current.year;
 	const auto currentMonth = current.month;
 	if (year != currentYear) {

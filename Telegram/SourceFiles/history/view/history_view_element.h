@@ -177,6 +177,17 @@ public:
 	virtual Api::ReadMetricTag elementReadMetricTag(
 		not_null<HistoryItem*> item);
 
+	// Used only with Context::MediaEditor.
+	[[nodiscard]] virtual bool elementEditorShowsReactions() const {
+		return false;
+	}
+	[[nodiscard]] virtual bool elementEditorShowsNameStatus() const {
+		return true;
+	}
+	[[nodiscard]] virtual bool elementEditorShowsFullDate() const {
+		return true;
+	}
+
 	[[nodiscard]] virtual Fn<bool(QRect)> elementEmojiRepaint(
 		not_null<const Element*> view,
 		const QPainter &p) const;

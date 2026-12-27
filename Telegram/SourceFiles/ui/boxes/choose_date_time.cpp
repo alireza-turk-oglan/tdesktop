@@ -37,14 +37,15 @@ constexpr auto kMinimalSchedule = TimeId(10);
 
 QString DayString(const QDate &date) {
 	if (Lang::JalaliCalendar()) {
-		const auto current = Lang::ToCalendar(QDate::currentDate());
+		const auto current = Lang::ToCalendar(
+			QDateTime::currentDateTime().date());
 		return (Lang::ToCalendar(date).year != current.year)
 			? Lang::JalaliDayOfMonthYear(date)
 			: Lang::JalaliDayOfMonth(date);
 	}
 	const auto month = Lang::MonthDay(date.month())(tr::now);
 	const auto day = QString::number(date.day());
-	if (date.year() != QDate::currentDate().year()) {
+	if (date.year() != QDateTime::currentDateTime().date().year()) {
 		return tr::lng_month_day_year(
 			tr::now,
 			lt_month,

@@ -388,6 +388,8 @@ PRIVATE
     boxes/create_poll_box.h
     boxes/delete_messages_box.cpp
     boxes/delete_messages_box.h
+    boxes/delete_own_messages_box.cpp
+    boxes/delete_own_messages_box.h
     boxes/dictionaries_manager.cpp
     boxes/dictionaries_manager.h
     boxes/download_path_box.cpp
@@ -416,6 +418,10 @@ PRIVATE
     boxes/max_invite_box.h
     boxes/message_video_edit.cpp
     boxes/message_video_edit.h
+    boxes/message_details_box.cpp
+    boxes/message_details_box.h
+    boxes/message_shot_box.cpp
+    boxes/message_shot_box.h
     boxes/moderate_messages_box.cpp
     boxes/moderate_messages_box.h
     boxes/music_attach_box.cpp
