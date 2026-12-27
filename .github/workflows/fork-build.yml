@@ -339,6 +339,7 @@ jobs:
       # After a failure the files of the last successful build stay.
       - name: Keep the files for the next build.
         continue-on-error: true
+        timeout-minutes: 40
         shell: bash
         env: *build-files
         run: |
