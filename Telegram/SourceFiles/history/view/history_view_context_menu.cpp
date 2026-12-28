@@ -101,6 +101,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
 #include "ui/widgets/fields/input_field.h"
+#include "turk_downloader/turk_downloader.h"
 #include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
@@ -112,6 +113,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/delayed_activation.h"
 #include "ui/dynamic_image.h"
 #include "ui/dynamic_thumbnails.h"
+#include "ui/fork_options.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
 #include "ui/ui_utility.h"
@@ -1416,6 +1418,11 @@ void AddMessageActions(
 			) | ranges::views::transform(
 				&SelectedItem::msgId
 			) | ranges::to_vector);
+		TurkDownloader::AddMenuAction(
+			menu,
+			list->controller(),
+			list->getSelectedIds(),
+			crl::guard(list, [=] { list->cancelSelection(); }));
 	}
 	AddDeleteAction(menu, request, list);
 	AddDownloadFilesAction(menu, request, list);
@@ -2087,8 +2094,7 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 		: QByteArray();
 	const auto hasPollOption = !pollOption.isEmpty() && item;
 
-	auto result = base::unique_qptr<Ui::PopupMenu>(
-		base::make_unique_q<Ui::IosPopupMenu>(list));
+	auto result = Ui::CreateIosPopupMenu(list, st::popupMenuWithIcons);
 
 	// Build the full message menu.
 	FillContextMenuItems(result, list, request, hasPollOption);
@@ -3126,7 +3132,8 @@ void AddMessageInfoActions(
 	const auto itemId = item->fullId();
 	const auto history = item->history();
 	const auto from = item->from();
-	if ((history->peer->isChat() || history->peer->isMegagroup())
+	if (Fork::Enabled(Fork::Option::MessagesFrom)
+		&& (history->peer->isChat() || history->peer->isMegagroup())
 		&& from != history->peer) {
 		const auto text = tr::lng_context_messages_from(
 			tr::now,
@@ -3137,8 +3144,14 @@ void AddMessageInfoActions(
 			controller->searchInChat(history, from);
 		}, &st::menuIconSearch);
 	}
+	TurkDownloader::AddMenuAction(
+		menu,
+		controller,
+		history->owner().itemOrItsGroup(item));
 	AddMessageShotAction(menu, controller, { itemId });
-	::Menu::AddMessageDetailsAction(menu, item, controller);
+	if (Fork::Enabled(Fork::Option::MessageDetails)) {
+		::Menu::AddMessageDetailsAction(menu, item, controller);
+	}
 }
 
 void AddSelectRestrictionAction(

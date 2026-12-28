@@ -30,6 +30,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/format_values.h"
 #include "ui/text/text_options.h"
 #include "ui/text/text_utilities.h"
+#include "ui/fork_options.h"
 #include "window/window_session_controller.h"
 
 #include "styles/style_chat.h"
@@ -621,7 +622,9 @@ void BottomInfo::layoutViewsText() {
 }
 
 void BottomInfo::layoutForwardsText() {
-	if (!_data.forwardsCount || (_data.flags & Data::Flag::Sending)) {
+	if (!_data.forwardsCount
+		|| (_data.flags & Data::Flag::Sending)
+		|| !Fork::Enabled(Fork::Option::ForwardsCount)) {
 		_forwards.clear();
 		return;
 	}

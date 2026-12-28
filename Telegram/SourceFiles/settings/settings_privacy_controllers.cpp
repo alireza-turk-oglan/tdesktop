@@ -43,6 +43,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/toast/toast.h"
 #include "ui/widgets/checkbox.h"
 #include "ui/wrap/slide_wrap.h"
+#include "ui/fork_options.h"
 #include "ui/painter.h"
 #include "ui/vertical_list.h"
 #include "window/section_widget.h"
@@ -460,7 +461,8 @@ std::unique_ptr<PeerListRow> BlockedBoxController::createRow(
 		if (!user) {
 			return tr::lng_group_status(tr::now);
 		} else if (!user->phone().isEmpty()) {
-			return Ui::FormatPhone(user->phone());
+			return Fork::PhoneWithoutDigits(
+				Ui::FormatPhone(user->phone()));
 		} else if (!user->username().isEmpty()) {
 			return '@' + user->username();
 		} else if (user->isBot()) {

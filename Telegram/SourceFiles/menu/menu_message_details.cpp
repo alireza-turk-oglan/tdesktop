@@ -28,7 +28,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/format_values.h"
 #include "ui/text/text_entity.h"
 #include "ui/text/text_utilities.h"
-#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/popup_menu.h"
 #include "window/window_session_controller.h"
 #include "styles/style_chat.h"
@@ -314,19 +313,16 @@ void AddMessageDetailsAction(
 		not_null<Ui::PopupMenu*> menu,
 		not_null<HistoryItem*> item,
 		not_null<Window::SessionController*> controller) {
-	const auto details = Ui::AddIosSubmenu(
-		menu,
-		menu,
+	const auto details = menu->ensureSubmenu(
 		menu->addAction(
 			tr::lng_context_message_details(tr::now),
 			Fn<void()>(),
-			&st::menuIconInfo));
+			&st::menuIconInfo),
+		st::popupMenuWithIcons);
 	const auto addSection = [&](
 			const tr::phrase<> &title,
 			const style::icon &icon) {
-		return Ui::AddIosSubmenu(
-			menu,
-			details,
+		return details->ensureSubmenu(
 			details->addAction(title(tr::now), Fn<void()>(), &icon),
 			st::messageDetailsMenu);
 	};

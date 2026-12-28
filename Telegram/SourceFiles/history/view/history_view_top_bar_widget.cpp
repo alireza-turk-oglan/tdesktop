@@ -59,6 +59,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/popup_menu.h"
 #include "ui/widgets/shadow.h"
 #include "ui/wrap/fade_wrap.h"
+#include "ui/fork_options.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 #include "ui/unread_badge.h"
@@ -72,6 +73,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_dialogs.h"
 #include "styles/style_info.h"
 #include "styles/style_window.h"
+#include "styles/style_turk_downloader.h"
 
 #include <QtGui/QWindow>
 
@@ -124,6 +126,8 @@ TopBarWidget::TopBarWidget(
 , _forward(this, tr::lng_selected_forward(), st::defaultActiveButton)
 , _sendNow(this, tr::lng_selected_send_now(), st::defaultActiveButton)
 , _delete(this, tr::lng_selected_delete(), st::defaultActiveButton)
+, _turkDownload(this, tr::lng_turk_downloader(), st::defaultActiveButton)
+, _turkDownloadNarrow(this, st::turkDownloaderTopBar)
 , _back(this, st::historyTopBarBack)
 , _cancelChoose(this, st::topBarCloseChoose)
 , _call(this, st::topBarCall)
@@ -139,6 +143,12 @@ TopBarWidget::TopBarWidget(
 	_forward->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
 	_sendNow->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
 	_delete->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
+	_turkDownload->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
+
+	Fork::Changes(Fork::Option::HidePhones) | rpl::on_next([=] {
+		_titleNameVersion = 0;
+		update();
+	}, lifetime());
 
 	Lang::Updated(
 	) | rpl::on_next([=] {
@@ -151,6 +161,14 @@ TopBarWidget::TopBarWidget(
 	_sendNow->setWidthChangedCallback([=] { updateControlsGeometry(); });
 	_delete->setClickedCallback([=] { _deleteSelection.fire({}); });
 	_delete->setWidthChangedCallback([=] { updateControlsGeometry(); });
+	const auto turkDownload = [=] {
+		if (const auto onstack = _turkDownloadCallback) {
+			onstack();
+		}
+	};
+	_turkDownload->setClickedCallback(turkDownload);
+	_turkDownloadNarrow->setClickedCallback(turkDownload);
+	_turkDownloadNarrow->setAccessibleName(tr::lng_turk_downloader(tr::now));
 	_clear->setClickedCallback([=] { _clearSelection.fire({}); });
 	_call->setClickedCallback([=] { call({}); });
 	_call->setAcceptBoth(true, true);
@@ -371,7 +389,7 @@ bool TopBarWidget::createMenu(
 		return false;
 	}
 	if (withIcons) {
-		_menu = base::make_unique_q<Ui::IosPopupMenu>(this);
+		_menu = Ui::CreateIosPopupMenu(this, st::popupMenuExpandedSeparator);
 	} else {
 		_menu = base::make_unique_q<Ui::PopupMenu>(
 			this,
@@ -1190,6 +1208,19 @@ void TopBarWidget::updateControlsGeometry() {
 		+ (_delete->isHidden() ? 0 : _delete->contentWidth())
 		+ _clear->width();
 	buttonsWidth += buttonsLeft + st::topBarActionSkip * 3;
+	const auto turkWidth = _turkDownload->contentWidth()
+		- st::defaultActiveButton.width
+		+ st::topBarActionSkip;
+	const auto turkFits = _turkDownloadShown
+		&& (width() - buttonsWidth - turkWidth
+			>= -2 * st::defaultActiveButton.width);
+	_turkDownload->setVisible(turkFits);
+	_turkDownloadNarrow->setVisible(_turkDownloadShown && !turkFits);
+	if (turkFits) {
+		buttonsWidth += turkWidth;
+	} else if (_turkDownloadShown) {
+		buttonsWidth += _turkDownloadNarrow->width();
+	}
 
 	auto widthLeft = std::min(
 		width() - buttonsWidth,
@@ -1198,6 +1229,7 @@ void TopBarWidget::updateControlsGeometry() {
 	_forward->setFullWidth(buttonFullWidth);
 	_sendNow->setFullWidth(buttonFullWidth);
 	_delete->setFullWidth(buttonFullWidth);
+	_turkDownload->setFullWidth(buttonFullWidth);
 
 	selectedButtonsTop += (height() - _forward->height()) / 2;
 
@@ -1212,6 +1244,15 @@ void TopBarWidget::updateControlsGeometry() {
 	}
 
 	_delete->moveToLeft(buttonsLeft, selectedButtonsTop);
+	if (!_delete->isHidden()) {
+		buttonsLeft += _delete->width() + st::topBarActionSkip;
+	}
+
+	_turkDownload->moveToLeft(buttonsLeft, selectedButtonsTop);
+	_turkDownloadNarrow->moveToRight(
+		st::topBarActionSkip + _clear->width(),
+		selectedButtonsTop
+			+ (_forward->height() - _turkDownloadNarrow->height()) / 2);
 	{
 		const auto large = st::topBarActionButtonLargeRadius;
 		const auto &buttonSt = st::defaultActiveButton;
@@ -1222,6 +1263,7 @@ void TopBarWidget::updateControlsGeometry() {
 			_forward.data(),
 			_sendNow.data(),
 			_delete.data(),
+			_turkDownload.data(),
 		};
 		auto first = (Ui::RoundButton*)(nullptr);
 		auto last = (Ui::RoundButton*)(nullptr);
@@ -1360,6 +1402,7 @@ void TopBarWidget::updateControlsVisibility() {
 	if (!_activeChat.key) {
 		return;
 	} else if (_animatingMode) {
+		_turkDownloadShown = false;
 		hideChildren();
 		return;
 	}
@@ -1368,6 +1411,7 @@ void TopBarWidget::updateControlsVisibility() {
 	_delete->setVisible(_canDelete && visible);
 	_forward->setVisible(_canForward && visible);
 	_sendNow->setVisible(_canSendNow && visible);
+	_turkDownloadShown = _turkDownloadCallback && visible;
 
 
 	const auto isOneColumn = _controller->adaptive().isOneColumn();
@@ -1526,10 +1570,17 @@ void TopBarWidget::showSelected(SelectedState state) {
 	auto canForward = (state.count > 0 && state.count == state.canForwardCount);
 	auto canSendNow = (state.count > 0 && state.count == state.canSendNowCount);
 	auto count = (!canDelete && !canForward && !canSendNow) ? 0 : state.count;
+	const auto hadTurkDownload = (_turkDownloadCallback != nullptr);
+	if (count > 0) {
+		_turkDownloadCallback = std::move(state.turkDownload);
+	}
+	const auto turkDownloadChanged = hadTurkDownload
+		!= (_turkDownloadCallback != nullptr);
 	if (_selectedCount == count
 		&& _canDelete == canDelete
 		&& _canForward == canForward
-		&& _canSendNow == canSendNow) {
+		&& _canSendNow == canSendNow
+		&& !turkDownloadChanged) {
 		return;
 	}
 	if (count == 0) {
@@ -1542,7 +1593,8 @@ void TopBarWidget::showSelected(SelectedState state) {
 	const auto wasSelectedState = showSelectedState();
 	const auto visibilityChanged = (_canDelete != canDelete)
 		|| (_canForward != canForward)
-		|| (_canSendNow != canSendNow);
+		|| (_canSendNow != canSendNow)
+		|| turkDownloadChanged;
 	_selectedCount = count;
 	_canDelete = canDelete;
 	_canForward = canForward;

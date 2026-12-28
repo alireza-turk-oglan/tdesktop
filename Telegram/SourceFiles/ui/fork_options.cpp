@@ -1,0 +1,117 @@
+/*
+This file is part of Telegram Desktop,
+the official desktop application for the Telegram messaging service.
+
+For license and copyright information please follow this link:
+https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+*/
+#include "ui/fork_options.h"
+
+#include "base/options.h"
+#include "ui/text/text_utilities.h"
+
+namespace Fork {
+namespace {
+
+using Toggle = base::options::toggle;
+
+Toggle OptionHidePhones({
+	.id = "fork-hide-phones",
+	.name = "Blur phone numbers",
+});
+Toggle OptionIosMenus({
+	.id = "fork-ios-menus",
+	.name = "iOS style menus",
+	.defaultValue = true,
+});
+Toggle OptionMessageShot({
+	.id = "fork-message-shot",
+	.name = "Shot",
+	.defaultValue = true,
+});
+Toggle OptionMessageDetails({
+	.id = "fork-message-details",
+	.name = "Message details",
+	.defaultValue = true,
+});
+Toggle OptionMessagesFrom({
+	.id = "fork-messages-from",
+	.name = "Messages of one person",
+	.defaultValue = true,
+});
+Toggle OptionTurkDownloader({
+	.id = "fork-turk-downloader",
+	.name = "TurkDownloader",
+	.defaultValue = true,
+});
+Toggle OptionForwardsCount({
+	.id = "fork-forwards-count",
+	.name = "Forwards count",
+	.defaultValue = true,
+});
+Toggle OptionPeerIds({
+	.id = "fork-peer-ids",
+	.name = "Numeric ID in profiles",
+	.defaultValue = true,
+});
+Toggle OptionMutualContacts({
+	.id = "fork-mutual-contacts",
+	.name = "Mark mutual contacts",
+	.defaultValue = true,
+});
+
+[[nodiscard]] Toggle &Lookup(Option option) {
+	switch (option) {
+	case Option::HidePhones: return OptionHidePhones;
+	case Option::IosMenus: return OptionIosMenus;
+	case Option::MessageShot: return OptionMessageShot;
+	case Option::MessageDetails: return OptionMessageDetails;
+	case Option::MessagesFrom: return OptionMessagesFrom;
+	case Option::TurkDownloader: return OptionTurkDownloader;
+	case Option::ForwardsCount: return OptionForwardsCount;
+	case Option::PeerIds: return OptionPeerIds;
+	case Option::MutualContacts: return OptionMutualContacts;
+	}
+	Unexpected("Option in Fork::Lookup.");
+}
+
+} // namespace
+
+bool Enabled(Option option) {
+	return Lookup(option).value();
+}
+
+rpl::producer<bool> EnabledValue(Option option) {
+	return rpl::single(rpl::empty) | rpl::then(
+		Changes(option)
+	) | rpl::map([=] {
+		return Enabled(option);
+	}) | rpl::distinct_until_changed();
+}
+
+rpl::producer<> Changes(Option option) {
+	return Lookup(option).changes();
+}
+
+void SetEnabled(Option option, bool enabled) {
+	Lookup(option).set(enabled);
+}
+
+TextWithEntities PhoneWithSpoiler(const QString &phone) {
+	return (Enabled(Option::HidePhones) && !phone.isEmpty())
+		? Ui::Text::Wrapped({ phone }, EntityType::Spoiler)
+		: TextWithEntities{ phone };
+}
+
+QString PhoneWithoutDigits(QString phone) {
+	if (Enabled(Option::HidePhones)) {
+		for (auto &ch : phone) {
+			if (ch.isDigit()) {
+				ch = QChar(0x2022);
+			}
+		}
+	}
+	return phone;
+}
+
+} // namespace Fork

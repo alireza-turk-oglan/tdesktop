@@ -4607,7 +4607,11 @@ void InnerWidget::contextMenuEvent(QContextMenuEvent *e) {
 			this,
 			st::defaultPopupMenu);
 	} else {
-		_menu = base::make_unique_q<Ui::IosPopupMenu>(this);
+		_menu = Ui::CreateIosPopupMenu(
+			this,
+			(resultMenu
+				? st::popupMenuWithIcons
+				: st::popupMenuExpandedSeparator));
 	}
 	if (supportMenu) {
 		fillSupportSearchMenu(_menu.get());

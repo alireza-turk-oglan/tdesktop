@@ -23,6 +23,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "styles/style_dialogs.h"
 #include "styles/style_info.h"
+#include "styles/style_turk_downloader.h"
 
 namespace Info {
 
@@ -464,6 +465,10 @@ void TopBar::updateSelectionControlsGeometry(int newWidth) {
 		_forward->moveToRight(right, 0, newWidth);
 		right += _forward->width();
 	}
+	if (_canTurkDownload) {
+		_turkDownload->moveToRight(right, 0, newWidth);
+		right += _turkDownload->width();
+	}
 
 	auto left = 0;
 	_cancelSelection->moveToLeft(left, 0);
@@ -635,6 +640,7 @@ void TopBar::setSelectedItems(SelectedItems &&items) {
 SelectedItems TopBar::takeSelectedItems() {
 	_canDelete = false;
 	_canForward = false;
+	_canTurkDownload = false;
 	return std::move(_selectedItems);
 }
 
@@ -651,12 +657,14 @@ void TopBar::updateSelectionState() {
 
 	_canDelete = computeCanDelete();
 	_canForward = computeCanForward();
+	_canTurkDownload = computeCanTurkDownload();
 	_canUnpinStories = computeCanUnpinStories();
 	_canToggleStoryPin = computeCanToggleStoryPin();
 	_allStoriesInProfile = computeAllStoriesInProfile();
 	_selectionText->entity()->setValue(generateSelectedText());
 	_delete->toggle(_canDelete, anim::type::instant);
 	_forward->toggle(_canForward, anim::type::instant);
+	_turkDownload->toggle(_canTurkDownload, anim::type::instant);
 	_toggleStoryInProfile->toggle(_canToggleStoryPin, anim::type::instant);
 	_toggleStoryInProfile->entity()->setIconOverride(
 		(_allStoriesInProfile
@@ -703,6 +711,7 @@ void TopBar::createSelectionControls() {
 	};
 	_canDelete = computeCanDelete();
 	_canForward = computeCanForward();
+	_canTurkDownload = computeCanTurkDownload();
 	_canUnpinStories = computeCanUnpinStories();
 	_canToggleStoryPin = computeCanToggleStoryPin();
 	_allStoriesInProfile = computeAllStoriesInProfile();
@@ -755,6 +764,27 @@ void TopBar::createSelectionControls() {
 		_selectionActionRequests,
 		_cancelSelection->lifetime());
 	_forward->entity()->setVisible(_canForward);
+
+	_turkDownload = wrap(Ui::CreateChild<Ui::FadeWrap<Ui::IconButton>>(
+		this,
+		object_ptr<Ui::IconButton>(this, _st.mediaForward),
+		st::infoTopBarScale));
+	registerToggleControlCallback(
+		_turkDownload.data(),
+		[this] { return selectionMode() && _canTurkDownload; });
+	_turkDownload->setDuration(st::infoTopBarDuration);
+	_turkDownload->entity()->setIconOverride(
+		&st::turkDownloaderBarIcon,
+		&st::turkDownloaderBarIconOver);
+	const auto turkDownload = tr::lng_turk_downloader(tr::now);
+	_turkDownload->entity()->setAccessibleName(turkDownload);
+	Ui::InstallTooltip(_turkDownload->entity(), [=] { return turkDownload; });
+	_turkDownload->entity()->clicks(
+	) | rpl::map_to(
+		SelectionAction::TurkDownload
+	) | rpl::start_to_stream(
+		_selectionActionRequests,
+		_cancelSelection->lifetime());
 
 	_delete = wrap(Ui::CreateChild<Ui::FadeWrap<Ui::IconButton>>(
 		this,
@@ -857,6 +887,12 @@ bool TopBar::computeCanForward() const {
 	return _selectedItems.stickerPacks
 		? _selectedItems.stickerPacks->canShare
 		: ranges::all_of(_selectedItems.list, &SelectedItem::canForward);
+}
+
+bool TopBar::computeCanTurkDownload() const {
+	return ranges::any_of(
+		_selectedItems.list,
+		&SelectedItem::canTurkDownload);
 }
 
 bool TopBar::computeCanUnpinStories() const {

@@ -642,8 +642,9 @@ iosPopupMenu: PopupMenu(popupMenuWithIcons) {
 	radius: 14px;
 	menu: iosMenu;
 }
-messageDetailsMenu: PopupMenu(iosPopupMenu) {
-	menu: Menu(iosMenu) {
+
+messageDetailsMenu: PopupMenu(popupMenuWithIcons) {
+	menu: Menu(menuWithIcons) {
 		itemRightSkip: 24px;
 		widthMax: 480px;
 	}

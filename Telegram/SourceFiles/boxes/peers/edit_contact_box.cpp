@@ -50,6 +50,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/wrap/slide_wrap.h"
 #include "ui/wrap/vertical_layout.h"
 #include "ui/animated_icon.h"
+#include "ui/fork_options.h"
 #include "ui/vertical_list.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
@@ -307,7 +308,8 @@ void Controller::setupCover() {
 			_user,
 			(_phone.isEmpty()
 				? tr::lng_contact_mobile_hidden()
-				: rpl::single(Ui::FormatPhone(_phone)))),
+				: rpl::single(
+					Fork::PhoneWithoutDigits(Ui::FormatPhone(_phone))))),
 		style::margins());
 }
 

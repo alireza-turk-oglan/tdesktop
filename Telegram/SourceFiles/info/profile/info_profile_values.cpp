@@ -35,6 +35,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session_settings.h"
 #include "ui/text/format_values.h" // Ui::FormatPhone
 #include "ui/text/text_utilities.h"
+#include "ui/fork_options.h"
 
 #include <QtCore/QDate>
 
@@ -167,14 +168,17 @@ rpl::producer<TextWithEntities> PhoneOrHiddenValue(not_null<UserData*> user) {
 rpl::producer<TextWithEntities> PhoneWithSpoilerValue(
 		not_null<UserData*> user,
 		rpl::producer<TextWithEntities> phone) {
-	if (!user->isSelf()) {
-		return phone;
-	}
 	return rpl::combine(
 		std::move(phone),
-		user->session().settings().phoneNumberHiddenValue()
-	) | rpl::map([](const TextWithEntities &phone, bool hidden) {
-		return hidden
+		(user->isSelf()
+			? user->session().settings().phoneNumberHiddenValue()
+			: rpl::single(false) | rpl::type_erased),
+		Fork::EnabledValue(Fork::Option::HidePhones)
+	) | rpl::map([=](
+			const TextWithEntities &phone,
+			bool hiddenSelf,
+			bool hiddenAll) {
+		return (hiddenSelf || (hiddenAll && !user->phone().isEmpty()))
 			? Ui::Text::Wrapped(phone, EntityType::Spoiler)
 			: phone;
 	});

@@ -113,6 +113,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_controller.h"
 #include "window/window_peer_menu.h"
 
+#include "turk_downloader/turk_downloader.h"
 #include "styles/style_calls.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
@@ -2573,6 +2574,20 @@ void OverlayWidget::fillContextMenuActions(
 			(saveControlLocked()
 				? &st::mediaMenuIconDownloadLocked
 				: &st::mediaMenuIconDownload));
+	}
+	if (!hasCopyMediaRestriction()
+		&& _message
+		&& TurkDownloader::CanDownload(_message)) {
+		addAction(tr::lng_turk_downloader(tr::now), [=] {
+			const auto window = findWindow();
+			const auto id = _message ? _message->fullId() : FullMsgId();
+			if (window && id) {
+				if (!_windowed) {
+					close();
+				}
+				TurkDownloader::Start(window, { id });
+			}
+		}, &st::mediaMenuIconDownload);
 	}
 
 	if (const auto overviewType = computeOverviewType()) {
