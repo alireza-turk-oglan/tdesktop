@@ -596,6 +596,12 @@ bool ScheduledWidget::confirmSendingFiles(
 	const auto premium = controller()->session().user()->isPremium();
 
 	if (const auto urls = Core::ReadMimeUrls(data); !urls.empty()) {
+		if (data->hasFormat(u"application/x-td-send-as-archive"_q)) {
+			auto list = Ui::PreparedList();
+			list.files.push_back(Storage::PrepareFilesArchive(urls));
+			confirmSendingFiles(std::move(list), QString());
+			return true;
+		}
 		const auto folder = Storage::SingleFolderPath(urls);
 		if (!folder.isEmpty()) {
 			if (overrideSendImagesAsPhotos == false
