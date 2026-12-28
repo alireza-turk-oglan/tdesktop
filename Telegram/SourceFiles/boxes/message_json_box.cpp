@@ -40,6 +40,7 @@ struct State {
 	message.write(buffer);
 	auto from = buffer.constData();
 	auto dump = MTP::details::DumpToTextBuffer();
+	dump.fullBytes = true;
 	return MTP::details::DumpToTextType(dump, from, from + buffer.size())
 		? MTP::details::DumpTextToJson(QString::fromUtf8(dump.p, dump.size))
 		: QString();

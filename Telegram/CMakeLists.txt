@@ -910,6 +910,8 @@ PRIVATE
     data/data_message_reactions.cpp
     data/data_message_reactions.h
     data/data_msg_id.h
+    data/data_message_api_fields.cpp
+    data/data_message_api_fields.h
     data/data_own_phone.cpp
     data/data_own_phone.h
     data/data_peer.cpp
