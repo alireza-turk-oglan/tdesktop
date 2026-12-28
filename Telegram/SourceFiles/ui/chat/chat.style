@@ -324,8 +324,8 @@ historyInfoToast: Toast(defaultToast) {
 }
 historyInfoToastIcon: icon {{ "toast/info", toastFg }};
 
-bubbleRadiusSmall: 8px;
-bubbleRadiusLarge: 17px;
+bubbleRadiusSmall: roundRadiusLarge;
+bubbleRadiusLarge: 16px;
 
 historyPhotoLeft: 14px;
 historyPhotoBubbleMinWidth: 200px;
@@ -378,7 +378,7 @@ HistoryFileLayout {
 }
 
 msgFileThumbRadiusSmall: 4px;
-msgFileThumbRadiusLarge: 13px;
+msgFileThumbRadiusLarge: 12px;
 msgFileLayout: HistoryFileLayout {
 	padding: margins(12px, 8px, 10px, 8px);
 	nameTop: 12px;
@@ -616,8 +616,8 @@ historyRevertItemAboutStyle: TextStyle(defaultTextStyle) {
 }
 
 expandedMenuSeparator: MenuSeparator(defaultMenuSeparator) {
-	padding: margins(0px, 0px, 0px, 0px);
-	width: 7px;
+	padding: margins(0px, 4px, 0px, 4px);
+	width: 6px;
 }
 popupMenuExpandedSeparator: PopupMenu(popupMenuWithIcons) {
 	menu: Menu(menuWithIcons) {
@@ -625,28 +625,9 @@ popupMenuExpandedSeparator: PopupMenu(popupMenuWithIcons) {
 	}
 }
 
-iosMenuIconRight: 15px;
-iosMenu: Menu(menuWithIcons) {
-	itemPadding: margins(17px, 9px, 54px, 9px);
-	itemIconPosition: point(0px, 6px);
-	itemRightSkip: 41px;
-	separator: expandedMenuSeparator;
-	widthMin: 200px;
-}
-iosMenuAttention: Menu(iosMenu) {
-	itemFg: attentionButtonFg;
-	itemFgOver: attentionButtonFgOver;
-}
-iosPopupMenu: PopupMenu(popupMenuWithIcons) {
-	scrollPadding: margins(0px, 6px, 0px, 6px);
-	radius: 14px;
-	menu: iosMenu;
-}
-
 menuTimecodeFont: font(7px semibold);
 
 whoReadMenu: PopupMenu(popupMenuExpandedSeparator) {
-	radius: 14px;
 	scrollPadding: margins(0px, 6px, 0px, 4px);
 	maxHeight: 400px;
 }

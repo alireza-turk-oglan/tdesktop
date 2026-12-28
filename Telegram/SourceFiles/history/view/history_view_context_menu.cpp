@@ -102,7 +102,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/toast/toast.h"
 #include "ui/widgets/fields/input_field.h"
 #include "turk_downloader/turk_downloader.h"
-#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/menu/menu_common.h"
@@ -472,7 +471,7 @@ void AddDocumentActions(
 	const auto sending = item && item->isSending();
 	if (!sending && document->sticker() && !document->sticker()->set) {
 		Api::AddAddToOwnedSetAction(
-			Ui::CreateIosAddActionCallback(menu),
+			Ui::Menu::CreateAddActionCallback(menu),
 			controller->uiShow(),
 			document);
 	}
@@ -1100,8 +1099,7 @@ bool AddDeleteSelectedAction(
 		return false;
 	}
 
-	const auto text = tr::lng_context_delete_selected(tr::now);
-	Ui::AddDeleteMenuAction(menu, text, [=] {
+	menu->addAction(tr::lng_context_delete_selected(tr::now), [=] {
 		const auto clear = crl::guard(list, [=] { list->cancelSelection(); });
 		if (ranges::all_of(request.selectedItems, &SelectedItem::ephemeral)) {
 			const auto owner = &request.navigation->session().data();
@@ -1124,7 +1122,7 @@ bool AddDeleteSelectedAction(
 			std::move(items));
 		box->setDeleteConfirmedCallback(clear);
 		request.navigation->parentController()->show(std::move(box));
-	});
+	}, &st::menuIconDelete);
 	return true;
 }
 
@@ -1305,7 +1303,6 @@ bool AddClearSelectionAction(
 	if (!request.overSelection || request.selectedItems.empty()) {
 		return false;
 	}
-	Ui::AddIosMenuGap(menu);
 	menu->addAction(tr::lng_context_clear_selection(tr::now), [=] {
 		list->cancelSelection();
 	}, &st::menuIconSelect);
@@ -1329,7 +1326,6 @@ bool AddSelectMessageAction(
 	const auto owner = &item->history()->owner();
 	const auto itemId = item->fullId();
 	const auto asGroup = (request.pointState != PointState::GroupPart);
-	Ui::AddIosMenuGap(menu);
 	menu->addAction(tr::lng_context_select_msg(tr::now), [=] {
 		if (const auto item = owner->message(itemId)) {
 			if (asGroup) {
@@ -2001,7 +1997,7 @@ void FillContextMenuItems(
 				Window::AddSendMoneyAction(
 					list->controller(),
 					user,
-					Ui::CreateIosAddActionCallback(result.get()));
+					Ui::Menu::CreateAddActionCallback(result));
 			}
 		}
 		if (const auto document = media ? media->getDocument() : nullptr) {
@@ -2094,7 +2090,9 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 		: QByteArray();
 	const auto hasPollOption = !pollOption.isEmpty() && item;
 
-	auto result = Ui::CreateIosPopupMenu(list, st::popupMenuWithIcons);
+	auto result = base::make_unique_q<Ui::PopupMenu>(
+		list,
+		st::popupMenuWithIcons);
 
 	// Build the full message menu.
 	FillContextMenuItems(result, list, request, hasPollOption);

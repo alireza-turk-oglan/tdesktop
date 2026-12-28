@@ -84,7 +84,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/thanos_effect_session.h"
 #include "ui/text/text_options.h"
 #include "ui/text/text_utilities.h"
-#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/popup_menu.h"
@@ -4419,7 +4418,7 @@ void InnerWidget::fillSearchResultMenu(
 			}
 			if (item->allowsForward()) {
 				HistoryView::AddSaveDocumentAction(
-					Ui::CreateIosAddActionCallback(menu),
+					Ui::Menu::CreateAddActionCallback(menu),
 					item,
 					document,
 					controller);
@@ -4457,7 +4456,7 @@ void InnerWidget::fillFoundMessageMenu(
 	if (!item || _savedSublists) {
 		return;
 	}
-	const auto addAction = Ui::CreateIosAddActionCallback(menu);
+	const auto addAction = Ui::Menu::CreateAddActionCallback(menu);
 	const auto openInNewWindow = [=] {
 		const auto item = owner->message(itemId);
 		if (!item) {
@@ -4602,17 +4601,13 @@ void InnerWidget::contextMenuEvent(QContextMenuEvent *e) {
 	const auto resultMenu = row.fullId
 		&& !supportMenu
 		&& _searchResultsOnlyTitle;
-	if (supportMenu) {
-		_menu = base::make_unique_q<Ui::PopupMenu>(
-			this,
-			st::defaultPopupMenu);
-	} else {
-		_menu = Ui::CreateIosPopupMenu(
-			this,
-			(resultMenu
-				? st::popupMenuWithIcons
-				: st::popupMenuExpandedSeparator));
-	}
+	_menu = base::make_unique_q<Ui::PopupMenu>(
+		this,
+		(supportMenu
+			? st::defaultPopupMenu
+			: resultMenu
+			? st::popupMenuWithIcons
+			: st::popupMenuExpandedSeparator));
 	if (supportMenu) {
 		fillSupportSearchMenu(_menu.get());
 	} else if (resultMenu) {
@@ -4636,7 +4631,7 @@ void InnerWidget::contextMenuEvent(QContextMenuEvent *e) {
 				.section = Dialogs::EntryState::Section::ContextMenu,
 				.filterId = _filterId,
 			},
-			Ui::CreateIosAddActionCallback(_menu.get()),
+			Ui::Menu::CreateAddActionCallback(_menu),
 			nullptr,
 			std::move(select));
 	}
@@ -4706,7 +4701,7 @@ void InnerWidget::showSponsoredMenu(int peerSearchIndex, QPoint globalPos) {
 		refresh();
 	});
 	Menu::FillSponsored(
-		Ui::CreateIosAddActionCallback(_menu.get()),
+		Ui::Menu::CreateAddActionCallback(_menu),
 		_controller->uiShow(),
 		Menu::SponsoredPhrases::Search,
 		session().sponsoredMessages().lookupDetails(entry->sponsored->data),

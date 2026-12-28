@@ -15,7 +15,6 @@ Most of these can be turned on and off in **Settings > Extra features**.
 - **Numeric ID.** Profiles of users, groups and channels show the numeric ID in the same format as the Telegram Bot API. Click it to copy.
 - **Mutual contacts.** A ⇄ mark in the contacts list and in the profile shows who has you in their contacts too.
 - **Persian (Jalali) calendar.** Dates in chats, the chats list, last seen and the calendar are Persian, such as `2 Dey` and `1405/10/02`. Times are shown as in Iran too. It is on by default. To turn it off, use **Settings > Extra features > Persian (Jalali) calendar** and restart the app.
-- **iOS style.** Message bubbles are rounder, with a curved tail, in the colors of your own theme. The message, chat and top bar menus have rounded corners, icons on the right and a red Delete.
 - **Shot.** Makes one picture of a message or of several selected ones, with switches for the background, dates, reactions and the badge next to the name. It isn't available where saving and copying are restricted.
 - **TurkDownloader.** Saves all the selected photos, videos, files and voice messages to one new folder, then lets you send them as one ZIP. It isn't shown for self-destructing media or where saving is restricted.
 - **Message details.** Shows the sent and edited time, size, resolution, average bitrate and more.

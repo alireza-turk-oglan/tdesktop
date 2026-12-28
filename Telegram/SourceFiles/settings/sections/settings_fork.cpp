@@ -109,12 +109,6 @@ void BuildMenus(SectionBuilder &builder) {
 	builder.addSubsectionTitle(tr::lng_settings_fork_menus());
 	AddToggle(
 		builder,
-		u"fork/ios_menus"_q,
-		tr::lng_settings_fork_ios_menus(),
-		Option::IosMenus,
-		{ u"style"_q, u"context"_q });
-	AddToggle(
-		builder,
 		u"fork/turk_downloader"_q,
 		tr::lng_turk_downloader(),
 		Option::TurkDownloader,

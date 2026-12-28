@@ -956,7 +956,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_fork_date" = "Date and time";
 "lng_settings_fork_date_about" = "Shows dates in the Persian calendar and the time in Iran. The change needs a restart.";
 "lng_settings_fork_menus" = "Message menu";
-"lng_settings_fork_ios_menus" = "iOS style menus";
 "lng_settings_fork_messages_from" = "Messages of one person in groups";
 "lng_settings_fork_messages" = "Messages and stickers";
 "lng_settings_fork_forwards_count" = "Forwards count on channel posts";

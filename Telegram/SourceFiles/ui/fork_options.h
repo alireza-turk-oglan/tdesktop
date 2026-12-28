@@ -11,7 +11,6 @@ namespace Fork {
 
 enum class Option {
 	HidePhones,
-	IosMenus,
 	MessageShot,
 	MessageDetails,
 	MessagesFrom,

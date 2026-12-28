@@ -749,8 +749,6 @@ PRIVATE
     ui/widgets/marquee_label.h
     ui/widgets/middle_click_autoscroll.cpp
     ui/widgets/middle_click_autoscroll.h
-    ui/widgets/ios_popup_menu.cpp
-    ui/widgets/ios_popup_menu.h
     ui/widgets/multi_select.cpp
     ui/widgets/multi_select.h
     ui/widgets/passcode_strength_meter.cpp

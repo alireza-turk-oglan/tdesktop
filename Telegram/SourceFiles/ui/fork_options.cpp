@@ -19,11 +19,6 @@ Toggle OptionHidePhones({
 	.id = "fork-hide-phones",
 	.name = "Blur phone numbers",
 });
-Toggle OptionIosMenus({
-	.id = "fork-ios-menus",
-	.name = "iOS style menus",
-	.defaultValue = true,
-});
 Toggle OptionMessageShot({
 	.id = "fork-message-shot",
 	.name = "Shot",
@@ -63,7 +58,6 @@ Toggle OptionMutualContacts({
 [[nodiscard]] Toggle &Lookup(Option option) {
 	switch (option) {
 	case Option::HidePhones: return OptionHidePhones;
-	case Option::IosMenus: return OptionIosMenus;
 	case Option::MessageShot: return OptionMessageShot;
 	case Option::MessageDetails: return OptionMessageDetails;
 	case Option::MessagesFrom: return OptionMessagesFrom;
