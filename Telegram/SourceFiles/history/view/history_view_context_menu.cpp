@@ -23,6 +23,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/qt/qt_key_modifiers.h"
 #include "base/call_delayed.h"
 #include "base/unixtime.h"
+#include "boxes/copy_text_part_box.h"
 #include "boxes/delete_messages_box.h"
 #include "boxes/message_shot_box.h"
 #include "boxes/moderate_messages_box.h"
@@ -1406,18 +1407,13 @@ void AddMessageActions(
 	AddOfferAction(menu, request, list);
 	AddSendNowAction(menu, request, list);
 	if (request.overSelection && !request.selectedItems.empty()) {
-		AddMessageShotAction(
-			menu,
-			list->controller(),
-			ranges::views::all(
-				request.selectedItems
-			) | ranges::views::transform(
-				&SelectedItem::msgId
-			) | ranges::to_vector);
+		const auto selectedIds = list->getSelectedIds();
+		AddCopyTextPartAction(menu, list->controller(), selectedIds);
+		AddMessageShotAction(menu, list->controller(), selectedIds);
 		TurkDownloader::AddMenuAction(
 			menu,
 			list->controller(),
-			list->getSelectedIds(),
+			selectedIds,
 			crl::guard(list, [=] { list->cancelSelection(); }));
 	}
 	AddDeleteAction(menu, request, list);
@@ -3130,6 +3126,7 @@ void AddMessageInfoActions(
 	const auto itemId = item->fullId();
 	const auto history = item->history();
 	const auto from = item->from();
+	AddCopyTextPartAction(menu, controller, { itemId });
 	if (Fork::Enabled(Fork::Option::MessagesFrom)
 		&& (history->peer->isChat() || history->peer->isMegagroup())
 		&& from != history->peer) {

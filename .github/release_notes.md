@@ -5,6 +5,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - Numeric ID of users, groups and channels in the profile, click to copy.
 - A mark for mutual contacts in the contacts list and in the profile.
 - Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Tg Settings.
+- Copy part of text: opens a message, caption or formatted message in a window to copy any part of it, with English digits.
 - Shot: a picture of the selected messages.
 - Tg Downloader: saves all the selected media at once and sends it as one ZIP.
 - Tg Downloader downloads the new version if a message is edited meanwhile, and retries failed files.
@@ -13,7 +14,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - Voice messages are recorded in high quality, 256 kbps instead of 32.
 - Links can be sent without a preview, turn it on in Tg Settings.
 - The build number of the fork in the main menu.
-- All of these options are in one place, Tg Settings in the main menu, with a new one that blurs phone numbers.
+- All of these options are in one place, Tg Settings in the main menu, with one that blurs your own phone number.
 - The accounts list in Settings > Info can be collapsed, like in the main menu.
 - View-once and timed photos are marked as viewed only after the full photo is loaded, so they shouldn't stay blurred.
 - Updates are downloaded from this repository.

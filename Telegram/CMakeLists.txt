@@ -384,6 +384,8 @@ PRIVATE
     boxes/connection_box.h
     boxes/contacts_box.cpp
     boxes/contacts_box.h
+    boxes/copy_text_part_box.cpp
+    boxes/copy_text_part_box.h
     boxes/create_poll_box.cpp
     boxes/create_poll_box.h
     boxes/delete_messages_box.cpp
@@ -908,6 +910,8 @@ PRIVATE
     data/data_message_reactions.cpp
     data/data_message_reactions.h
     data/data_msg_id.h
+    data/data_own_phone.cpp
+    data/data_own_phone.h
     data/data_peer.cpp
     data/data_peer.h
     data/data_peer_bot_command.cpp

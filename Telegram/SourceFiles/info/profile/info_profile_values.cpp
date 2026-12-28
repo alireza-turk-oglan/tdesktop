@@ -21,6 +21,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_chat.h"
 #include "data/data_folder.h"
 #include "data/data_forum_topic.h"
+#include "data/data_own_phone.h"
 #include "data/data_peer_values.h"
 #include "data/data_premium_limits.h"
 #include "data/data_saved_messages.h"
@@ -177,8 +178,8 @@ rpl::producer<TextWithEntities> PhoneWithSpoilerValue(
 	) | rpl::map([=](
 			const TextWithEntities &phone,
 			bool hiddenSelf,
-			bool hiddenAll) {
-		return (hiddenSelf || (hiddenAll && !user->phone().isEmpty()))
+			bool) {
+		return (hiddenSelf || Fork::HidePhone(user->phone()))
 			? Ui::Text::Wrapped(phone, EntityType::Spoiler)
 			: phone;
 	});
