@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_document_resolver.h"
 #include "data/data_download_manager.h"
 #include "data/data_media_types.h"
+#include "data/data_photo.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
 #include "history/history.h"
@@ -28,6 +29,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_checked_action.h"
 #include "turk_downloader/turk_downloader.h"
 #include "ui/boxes/confirm_box.h"
+#include "ui/image/image.h"
 #include "ui/text/format_values.h"
 #include "ui/toast/toast.h"
 #include "ui/widgets/buttons.h"
@@ -75,6 +77,12 @@ struct ChatKey {
 	friend inline constexpr bool operator==(ChatKey, ChatKey) = default;
 };
 
+enum class RowAction {
+	None,
+	Main,
+	ShowInChat,
+};
+
 struct Row {
 	GlobalMsgId id;
 	ChatKey chat;
@@ -88,6 +96,7 @@ struct Row {
 	int64 size = 0;
 	bool loading = false;
 	bool paused = false;
+	bool inChat = false;
 };
 
 struct Filter {
@@ -146,6 +155,7 @@ struct Filter {
 		.kind = ComputeMediaKind(object),
 		.name = QFileInfo(path).fileName(),
 		.path = path,
+		.inChat = object.item->isHistoryEntry(),
 	};
 }
 
@@ -325,8 +335,10 @@ private:
 	void refreshProgress();
 	void paintRow(QPainter &p, const Row &row, int top, bool over);
 	void updateOver(QPoint position);
-	void setOver(int index, bool action);
+	void paintThumbnail(QPainter &p, const Row &row, QRect rect, bool over);
+	void setOver(int index, RowAction action);
 	[[nodiscard]] QRect actionRect(int index) const;
+	[[nodiscard]] QRect showInChatRect(int index) const;
 
 	void open(const Row &row);
 	void showInFolder(const Row &row);
@@ -340,8 +352,9 @@ private:
 	std::vector<int> _shown;
 	int _over = -1;
 	int _pressed = -1;
-	bool _overAction = false;
-	bool _pressedAction = false;
+	RowAction _overAction = RowAction::None;
+	RowAction _pressedAction = RowAction::None;
+	base::flat_set<uint64> _thumbnailSessions;
 	base::Timer _refreshTimer;
 	base::unique_qptr<Ui::PopupMenu> _menu;
 	rpl::event_stream<> _refreshed;
@@ -387,6 +400,17 @@ void List::setFilter(const Filter &filter) {
 
 void List::refresh() {
 	_rows = CollectRows();
+	for (const auto &row : _rows) {
+		if (_thumbnailSessions.contains(row.id.sessionUniqueId)) {
+			continue;
+		} else if (const auto item = MessageByGlobalId(row.id)) {
+			_thumbnailSessions.emplace(row.id.sessionUniqueId);
+			item->history()->session().downloaderTaskFinished(
+			) | rpl::on_next([=] {
+				update();
+			}, lifetime());
+		}
+	}
 	refreshShown();
 }
 
@@ -398,7 +422,7 @@ void List::refreshShown() {
 		}
 	}
 	_pressed = -1;
-	setOver(-1, false);
+	setOver(-1, RowAction::None);
 	resizeToWidth(width());
 	if (underMouse()) {
 		updateOver(mapFromGlobal(QCursor::pos()));
@@ -481,6 +505,42 @@ QRect List::actionRect(int index) const {
 	return QRect(width() - size, index * size, size, size);
 }
 
+QRect List::showInChatRect(int index) const {
+	const auto action = actionRect(index);
+	const auto width = st::turkDownloaderPageAction;
+	return QRect(action.x() - width, action.y(), width, action.height());
+}
+
+void List::paintThumbnail(
+		QPainter &p,
+		const Row &row,
+		QRect rect,
+		bool over) {
+	const auto item = MessageByGlobalId(row.id);
+	const auto media = item ? item->media() : nullptr;
+	const auto photo = media ? media->photo() : nullptr;
+	const auto document = media ? media->document() : nullptr;
+	const auto image = photo
+		? photo->getReplyPreview(item)
+		: document
+		? document->getReplyPreview(item)
+		: nullptr;
+	if (image) {
+		p.drawPixmap(rect.topLeft(), image->pixSingle(rect.size(), {
+			.options = Images::Option::RoundSmall,
+			.outer = rect.size(),
+		}));
+		return;
+	}
+	{
+		auto hq = PainterHighQualityEnabler(p);
+		p.setPen(Qt::NoPen);
+		p.setBrush(over ? st::windowBgRipple : st::windowBgOver);
+		p.drawEllipse(rect);
+	}
+	KindIcon(row.kind).paintInCenter(p, rect);
+}
+
 void List::paintEvent(QPaintEvent *e) {
 	auto p = QPainter(this);
 	const auto clip = e->rect();
@@ -512,21 +572,18 @@ void List::paintRow(QPainter &p, const Row &row, int top, bool over) {
 	}
 
 	const auto size = st::turkDownloaderPageIcon;
-	const auto circle = QRect(
+	const auto thumbnail = QRect(
 		padding.left(),
 		top + (height - size) / 2,
 		size,
 		size);
-	{
-		auto hq = PainterHighQualityEnabler(p);
-		p.setPen(Qt::NoPen);
-		p.setBrush(over ? st::windowBgRipple : st::windowBgOver);
-		p.drawEllipse(circle);
-	}
-	KindIcon(row.kind).paintInCenter(p, circle);
+	paintThumbnail(p, row, thumbnail, over);
 
-	const auto left = circle.x() + size + st::turkDownloaderSkip;
-	const auto available = width() - height - left;
+	const auto left = thumbnail.x() + size + st::turkDownloaderSkip;
+	const auto available = width()
+		- height
+		- (row.inChat ? st::turkDownloaderPageAction : 0)
+		- left;
 	const auto &nameFont = st::semiboldFont;
 	const auto &statusFont = st::normalFont;
 	const auto textTop = top
@@ -561,10 +618,14 @@ void List::paintRow(QPainter &p, const Row &row, int top, bool over) {
 	const auto &icon = row.loading
 		? st::menuIconCancel
 		: st::menuIconShowInFolder;
-	icon.paintInCenter(p, QRect(width() - height, top, height, height));
+	const auto index = top / height;
+	icon.paintInCenter(p, actionRect(index));
+	if (row.inChat) {
+		st::menuIconShowInChat.paintInCenter(p, showInChatRect(index));
+	}
 }
 
-void List::setOver(int index, bool action) {
+void List::setOver(int index, RowAction action) {
 	if (_over != index) {
 		_over = index;
 		update();
@@ -578,9 +639,14 @@ void List::updateOver(QPoint position) {
 		? (position.y() / st::turkDownloaderPageRow)
 		: -1;
 	if (index < 0 || index >= int(_shown.size())) {
-		setOver(-1, false);
+		setOver(-1, RowAction::None);
 	} else {
-		setOver(index, actionRect(index).contains(position));
+		setOver(index, actionRect(index).contains(position)
+			? RowAction::Main
+			: (_rows[_shown[index]].inChat
+				&& showInChatRect(index).contains(position))
+			? RowAction::ShowInChat
+			: RowAction::None);
 	}
 }
 
@@ -589,7 +655,7 @@ void List::mouseMoveEvent(QMouseEvent *e) {
 }
 
 void List::leaveEventHook(QEvent *e) {
-	setOver(-1, false);
+	setOver(-1, RowAction::None);
 }
 
 void List::mousePressEvent(QMouseEvent *e) {
@@ -610,7 +676,9 @@ void List::mouseReleaseEvent(QMouseEvent *e) {
 		return;
 	}
 	const auto row = _rows[_shown[pressed]];
-	if (!_overAction) {
+	if (_overAction == RowAction::ShowInChat) {
+		showInChat(row);
+	} else if (_overAction == RowAction::None) {
 		if (row.loading) {
 			showInChat(row);
 		} else {
