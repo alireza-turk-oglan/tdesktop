@@ -8,7 +8,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/fork_options.h"
 
 #include "base/options.h"
-#include "ui/text/text_utilities.h"
 
 namespace Fork {
 namespace {
@@ -17,7 +16,17 @@ using Toggle = base::options::toggle;
 
 Toggle OptionHidePhones({
 	.id = "fork-hide-phones",
-	.name = "Blur phone numbers",
+	.name = "Blur my phone number",
+});
+Toggle OptionCopyTextPart({
+	.id = "fork-copy-text-part",
+	.name = "Copy part of text",
+	.defaultValue = true,
+});
+Toggle OptionSearchSelected({
+	.id = "fork-search-selected",
+	.name = "Search selected text",
+	.defaultValue = true,
 });
 Toggle OptionMessageShot({
 	.id = "fork-message-shot",
@@ -68,10 +77,22 @@ Toggle OptionNoLinkPreviews({
 	.id = "fork-no-link-previews",
 	.name = "Send links without a preview",
 });
+Toggle OptionFastTransfers({
+	.id = "fork-fast-transfers",
+	.name = "Faster downloads and uploads",
+	.defaultValue = true,
+});
+Toggle OptionStrangerLinks({
+	.id = "fork-stranger-links",
+	.name = "Links and buttons from strangers",
+	.defaultValue = true,
+});
 
 [[nodiscard]] Toggle &Lookup(Option option) {
 	switch (option) {
 	case Option::HidePhones: return OptionHidePhones;
+	case Option::CopyTextPart: return OptionCopyTextPart;
+	case Option::SearchSelected: return OptionSearchSelected;
 	case Option::MessageShot: return OptionMessageShot;
 	case Option::MessageDetails: return OptionMessageDetails;
 	case Option::MessagesFrom: return OptionMessagesFrom;
@@ -82,6 +103,8 @@ Toggle OptionNoLinkPreviews({
 	case Option::MutualContacts: return OptionMutualContacts;
 	case Option::HighQualityVoice: return OptionHighQualityVoice;
 	case Option::NoLinkPreviews: return OptionNoLinkPreviews;
+	case Option::FastTransfers: return OptionFastTransfers;
+	case Option::StrangerLinks: return OptionStrangerLinks;
 	}
 	Unexpected("Option in Fork::Lookup.");
 }
@@ -106,23 +129,6 @@ rpl::producer<> Changes(Option option) {
 
 void SetEnabled(Option option, bool enabled) {
 	Lookup(option).set(enabled);
-}
-
-TextWithEntities PhoneWithSpoiler(const QString &phone) {
-	return (Enabled(Option::HidePhones) && !phone.isEmpty())
-		? Ui::Text::Wrapped({ phone }, EntityType::Spoiler)
-		: TextWithEntities{ phone };
-}
-
-QString PhoneWithoutDigits(QString phone) {
-	if (Enabled(Option::HidePhones)) {
-		for (auto &ch : phone) {
-			if (ch.isDigit()) {
-				ch = QChar(0x2022);
-			}
-		}
-	}
-	return phone;
 }
 
 } // namespace Fork

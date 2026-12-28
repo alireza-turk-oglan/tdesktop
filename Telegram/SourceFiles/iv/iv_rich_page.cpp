@@ -2885,6 +2885,27 @@ std::shared_ptr<const RichPage> ParsePage(
 	return std::nullopt;
 }
 
+[[nodiscard]] bool BlocksHaveLeftToRightLine(
+		const std::vector<Block> &blocks) {
+	return ranges::any_of(blocks, [](const Block &block) {
+		return (block.kind != BlockKind::Code
+				&& HasLeftToRightLine(block.text.text.text))
+			|| HasLeftToRightLine(block.caption.text.text)
+			|| BlocksHaveLeftToRightLine(block.blocks);
+	});
+}
+
+// These are mirrored as a whole by the direction of the page.
+[[nodiscard]] bool BlocksNeedPageDirection(
+		const std::vector<Block> &blocks) {
+	return ranges::any_of(blocks, [](const Block &block) {
+		return (block.kind == BlockKind::List)
+			|| (block.kind == BlockKind::Details)
+			|| (block.kind == BlockKind::Table)
+			|| BlocksNeedPageDirection(block.blocks);
+	});
+}
+
 void CollectBlocksAudio(
 	const std::vector<Block> &blocks,
 	std::vector<not_null<DocumentData*>> &result);
@@ -3280,8 +3301,42 @@ TextWithEntities FlattenRichPageToSimpleText(const RichPage &page) {
 	return result;
 }
 
-bool DetermineRichPageRtl(const RichPage &page) {
+bool HasLeftToRightLine(const QString &text) {
+	auto decided = false;
+	for (auto i = 0, size = int(text.size()); i != size; ++i) {
+		const auto ch = text[i];
+		if (Ui::Text::IsNewline(ch)) {
+			decided = false;
+			continue;
+		} else if (decided) {
+			continue;
+		}
+		auto code = uint(ch.unicode());
+		if (ch.isHighSurrogate()
+			&& (i + 1 != size)
+			&& text[i + 1].isLowSurrogate()) {
+			code = QChar::surrogateToUcs4(ch, text[++i]);
+		}
+		switch (QChar::direction(code)) {
+		case QChar::DirL: return true;
+		case QChar::DirR:
+		case QChar::DirAL: decided = true; break;
+		default: break;
+		}
+	}
+	return false;
+}
+
+bool RichPageStartsRtl(const RichPage &page) {
 	return BlocksTextRtl(page.blocks).value_or(false);
+}
+
+bool DetermineRichPageRtl(const RichPage &page) {
+	// The flag aligns every line of the message to the right. Without it
+	// each line follows its own text, like in a plain message.
+	return RichPageStartsRtl(page)
+		&& (BlocksNeedPageDirection(page.blocks)
+			|| !BlocksHaveLeftToRightLine(page.blocks));
 }
 
 std::vector<not_null<DocumentData*>> CollectRichPageAudio(

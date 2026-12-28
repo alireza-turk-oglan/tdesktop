@@ -965,6 +965,14 @@ bool MissingRetainedLeaf(
 	return TextNeedsRetainedLeaf(text) && leaf.isEmpty();
 }
 
+bool BlockTextRtl(const PreparedBlock &prepared, bool rtl) {
+	// A line in a list stays next to its marker, a summary next to its icon.
+	return rtl
+		&& (prepared.insideListItem
+			|| (prepared.kind == PreparedBlockKind::Details)
+			|| !HasLeftToRightLine(prepared.text.text));
+}
+
 CachedTextLeafSourceSignature MarkedTextLeafSourceSignature(
 		TextWithEntities text,
 		const style::TextStyle &textStyle,
@@ -1079,6 +1087,7 @@ void BuildOrReuseMarkedTextLeaf(
 		const std::shared_ptr<MediaRuntime> &mediaRuntime,
 		int minResizeWidth,
 		LayoutContext context) {
+	const auto rtl = BlockTextRtl(prepared, context.rtl);
 	BuildOrReuseCachedTextLeaf(
 		leaf,
 		nullptr,
@@ -1088,7 +1097,7 @@ void BuildOrReuseMarkedTextLeaf(
 			text,
 			textStyle,
 			minResizeWidth,
-			context.rtl),
+			rtl),
 		[&](Ui::Text::String *leaf,
 				Spellchecker::HighlightProcessId*) {
 			SetTextLeaf(
@@ -1102,7 +1111,7 @@ void BuildOrReuseMarkedTextLeaf(
 				context.inlineButtonWidthCap,
 				mediaRuntime,
 				minResizeWidth,
-				context.rtl,
+				rtl,
 				context.repaint,
 				context.repaintRect,
 				nullptr,
@@ -1571,7 +1580,7 @@ int FlowBlockPreferredWidth(
 				prepared.text,
 				textStyle,
 				minResizeWidth,
-				context.rtl),
+				BlockTextRtl(prepared, context.rtl)),
 			[&](Ui::Text::String *leaf,
 					Spellchecker::HighlightProcessId*) {
 				SetTextLeaf(
@@ -1585,7 +1594,7 @@ int FlowBlockPreferredWidth(
 					context.inlineButtonWidthCap,
 					mediaRuntime,
 					minResizeWidth,
-					context.rtl,
+					BlockTextRtl(prepared, context.rtl),
 					context.repaint,
 					context.repaintRect,
 					nullptr,
@@ -1645,7 +1654,7 @@ int FlowBlockContentMinimumWidth(
 			prepared.text,
 			textStyle,
 			minResizeWidth,
-			context.rtl),
+			BlockTextRtl(prepared, context.rtl)),
 		[&](Ui::Text::String *leaf,
 				Spellchecker::HighlightProcessId*) {
 			SetTextLeaf(
@@ -1659,7 +1668,7 @@ int FlowBlockContentMinimumWidth(
 				context.inlineButtonWidthCap,
 				mediaRuntime,
 				minResizeWidth,
-				context.rtl,
+				BlockTextRtl(prepared, context.rtl),
 				context.repaint,
 				context.repaintRect,
 				nullptr,
@@ -2050,7 +2059,7 @@ int TableBlockContentMinimumWidth(
 					prepared.text,
 					st.body,
 					minResizeWidth,
-					context.rtl),
+					BlockTextRtl(prepared, context.rtl)),
 				[&](Ui::Text::String *leaf,
 						Spellchecker::HighlightProcessId*) {
 					SetTextLeaf(
@@ -2064,7 +2073,7 @@ int TableBlockContentMinimumWidth(
 						context.inlineButtonWidthCap,
 						mediaRuntime,
 						minResizeWidth,
-						context.rtl,
+						BlockTextRtl(prepared, context.rtl),
 						context.repaint,
 						context.repaintRect);
 					BindLinks(leaf, prepared.links);

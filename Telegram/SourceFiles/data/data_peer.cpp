@@ -27,6 +27,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_histories.h"
 #include "data/data_history_messages.h"
 #include "data/data_message_reaction_id.h"
+#include "data/data_own_phone.h"
 #include "data/data_photo.h"
 #include "data/data_replies_list.h"
 #include "data/data_saved_messages.h"
@@ -47,7 +48,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/storage_shared_media.h"
 #include "ui/chat/chat_style.h"
 #include "ui/empty_userpic.h"
-#include "ui/fork_options.h"
 #include "ui/ui_utility.h"
 #include "ui/unread_badge.h"
 #include "window/main_window.h" // Window::LogoNoMargin.
@@ -1414,7 +1414,7 @@ const QString &PeerData::topBarNameText() const {
 		return to->topBarNameText();
 	} else if (const auto user = asUser()) {
 		if (!user->nameOrPhone.isEmpty()
-			&& !Fork::Enabled(Fork::Option::HidePhones)) {
+			&& !Fork::HidePhone(user->phone())) {
 			return user->nameOrPhone;
 		}
 	}

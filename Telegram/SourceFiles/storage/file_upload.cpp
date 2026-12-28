@@ -28,6 +28,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/localimageloader.h"
 #include "storage/storage_account.h"
 #include "storage/storage_folder_archive.h"
+#include "storage/storage_transfer_limits.h"
 #include "ui/image/image_location_factory.h"
 #include "ui/toast/toast.h"
 
@@ -65,11 +66,9 @@ constexpr auto kKillSessionTimeout = 15 * crl::time(1000);
 // How much wait after session kill before killing another one.
 constexpr auto kWaitForNormalizeTimeout = 8 * crl::time(1000);
 
-constexpr auto kMaxSessionsCount = 8;
-constexpr auto kFastRequestThreshold = 1 * crl::time(1000);
 constexpr auto kSlowRequestThreshold = 8 * crl::time(1000);
 
-// Request is 'fast' if it was done in less than 1s and
+// Request is 'fast' if it was done in less than fastUploadThreshold and
 // (it-s size + queued before size) >= 512kb.
 constexpr auto kAcceptAsFastIfTotalAtLeast = 512 * 1024;
 
@@ -145,10 +144,13 @@ Uploader::Entry::Entry(
 
 void Uploader::Entry::setDocSize(int64 size) {
 	docSize = size;
+	const auto minPartSize = CurrentTransferLimits().minDocumentPartSize;
 	constexpr auto limit0 = 1024 * 1024;
 	constexpr auto limit1 = 32 * limit0;
 	if (docSize >= limit0 || !setPartSize(kDocumentUploadPartSize0)) {
-		if (docSize > limit1 || !setPartSize(kDocumentUploadPartSize1)) {
+		if (docSize > limit1
+			|| kDocumentUploadPartSize1 < minPartSize
+			|| !setPartSize(kDocumentUploadPartSize1)) {
 			if (!setPartSize(kDocumentUploadPartSize2)) {
 				if (!setPartSize(kDocumentUploadPartSize3)) {
 					setPartSize(kDocumentUploadPartSize4);
@@ -677,6 +679,7 @@ void Uploader::stopSessions() {
 		}
 		_sentPerDcIndex.clear();
 		_activeDcIndicesCount = 0;
+		_dcIndexRemoved = false;
 		_dcIndicesWithFastRequests.clear();
 	}
 }
@@ -714,9 +717,11 @@ QByteArray Uploader::readDocPart(not_null<Entry*> entry) {
 
 bool Uploader::canAddDcIndex() const {
 	const auto count = _activeDcIndicesCount;
-	return (count < kMaxSessionsCount)
+	const auto limits = CurrentTransferLimits();
+	const auto starting = !_dcIndexRemoved && (count < limits.startSessions);
+	return (count < limits.maxSessions)
 		&& (count == int(_sentPerDcIndex.size()))
-		&& (count == int(_dcIndicesWithFastRequests.size()));
+		&& (starting || count == int(_dcIndicesWithFastRequests.size()));
 }
 
 std::optional<uchar> Uploader::chooseDcIndexForNextRequest(
@@ -975,7 +980,8 @@ void Uploader::classifyRequest(const Request &request) {
 	}
 	const auto now = crl::now();
 	const auto duration = now - request.sent;
-	const auto fast = (duration < kFastRequestThreshold);
+	const auto fast = (duration
+		< CurrentTransferLimits().fastUploadThreshold);
 	const auto slowish = !fast;
 	const auto slow = (duration >= kSlowRequestThreshold);
 
@@ -1075,6 +1081,7 @@ void Uploader::removeDcIndex() {
 	Expects(_activeDcIndicesCount > 1);
 
 	const auto dcIndex = --_activeDcIndicesCount;
+	_dcIndexRemoved = true;
 	_dcIndicesWithFastRequests.remove(dcIndex);
 	DEBUG_LOG(("Uploader: Removed dc index %1.").arg(dcIndex));
 	if (!_sentPerDcIndex[dcIndex]) {

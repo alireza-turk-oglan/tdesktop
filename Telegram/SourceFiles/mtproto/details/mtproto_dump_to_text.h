@@ -74,6 +74,7 @@ struct DumpToTextBuffer {
 	char *p = nullptr;
 	int size = 0;
 	int alloced = 0;
+	bool fullBytes = false; // By default long binary data is cut.
 
 };
 

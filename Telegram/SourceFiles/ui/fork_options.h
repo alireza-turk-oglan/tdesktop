@@ -11,6 +11,8 @@ namespace Fork {
 
 enum class Option {
 	HidePhones,
+	CopyTextPart,
+	SearchSelected,
 	MessageShot,
 	MessageDetails,
 	MessagesFrom,
@@ -21,14 +23,13 @@ enum class Option {
 	MutualContacts,
 	HighQualityVoice,
 	NoLinkPreviews,
+	FastTransfers,
+	StrangerLinks,
 };
 
 [[nodiscard]] bool Enabled(Option option);
 [[nodiscard]] rpl::producer<bool> EnabledValue(Option option);
 [[nodiscard]] rpl::producer<> Changes(Option option);
 void SetEnabled(Option option, bool enabled);
-
-[[nodiscard]] TextWithEntities PhoneWithSpoiler(const QString &phone);
-[[nodiscard]] QString PhoneWithoutDigits(QString phone);
 
 } // namespace Fork

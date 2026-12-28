@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_document.h"
 #include "data/data_forum_topic.h"
 #include "data/data_media_types.h"
+#include "data/data_message_api_fields.h"
 #include "data/data_peer.h"
 #include "data/data_peer_values.h"
 #include "data/data_photo.h"
@@ -47,6 +48,11 @@ public:
 	void add(const tr::phrase<> &label, const QString &value) {
 		if (!value.isEmpty()) {
 			_list.push_back({ label(tr::now), value });
+		}
+	}
+	void add(std::vector<Data::ApiField> &&fields) {
+		for (auto &[name, value] : fields) {
+			_list.push_back({ std::move(name), std::move(value) });
 		}
 	}
 	void addCount(const tr::phrase<> &label, int count) {
@@ -292,6 +298,13 @@ void FillSubmenu(
 	const auto &font = menu->st().menu.itemStyle.font;
 	auto all = QStringList();
 	for (const auto &[label, value] : details.list()) {
+		if (value.isEmpty()) {
+			menu->addAction(
+				label + '\t' + tr::lng_message_details_bot_only(tr::now),
+				Fn<void()>(),
+				&st::menuIconCopy)->setEnabled(false);
+			continue;
+		}
 		menu->addAction(
 			label + '\t' + font->elided(
 				value.simplified(),
@@ -340,18 +353,46 @@ void AddMessageDetailsAction(
 	}
 
 	const auto itemId = item->fullId();
-	const auto addJson = [&] {
+	const auto addApi = [&](
+			const tr::phrase<> &title,
+			std::vector<Data::ApiField> &&fields) {
+		auto list = Details();
+		list.add(std::move(fields));
+		FillSubmenu(
+			addSection(title, st::menuIconInfo),
+			list,
+			controller);
+	};
+	const auto addTechnical = [&] {
+		details->addSeparator();
+		addApi(
+			tr::lng_message_details_telegram_api,
+			Data::TelegramApiFields(item));
+		addApi(tr::lng_message_details_bot_api, Data::BotApiFields(item));
 		if (CanShowMessageJson(item)) {
-			details->addSeparator();
-			details->addAction(tr::lng_message_details_json(tr::now), [=] {
-				controller->show(Box(MessageJsonBox, controller, itemId));
-			}, &st::menuIconFile);
+			const auto addJson = [&](
+					const tr::phrase<> &title,
+					MessageJsonType type) {
+				details->addAction(title(tr::now), [=] {
+					controller->show(Box(
+						MessageJsonBox,
+						controller,
+						itemId,
+						type));
+				}, &st::menuIconFile);
+			};
+			addJson(
+				tr::lng_message_details_json,
+				MessageJsonType::TelegramApi);
+			addJson(
+				tr::lng_message_details_bot_json,
+				MessageJsonType::BotApi);
 		}
 	};
 
 	const auto peer = item->history()->peer;
 	if (!peer->isChat() && !peer->isChannel()) {
-		addJson();
+		addTechnical();
 		return;
 	}
 	const auto section = peer->isBroadcast()
@@ -359,7 +400,7 @@ void AddMessageDetailsAction(
 		: addSection(tr::lng_message_details_group, st::menuIconGroups);
 	FillSubmenu(section, CollectChat(item), controller);
 
-	addJson();
+	addTechnical();
 
 	const auto owner = &item->history()->owner();
 	peer->session().changes().peerUpdates(

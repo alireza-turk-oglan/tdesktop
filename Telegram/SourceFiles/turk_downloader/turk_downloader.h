@@ -7,6 +7,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
+#include "data/data_msg_id.h"
+
+namespace Main {
+class Session;
+} // namespace Main
+
 namespace Ui {
 class PopupMenu;
 } // namespace Ui
@@ -22,6 +28,29 @@ namespace TurkDownloader {
 void Start(
 	not_null<Window::SessionController*> controller,
 	const MessageIdsList &ids);
+
+// The files wait in the queue until StartQueued() is called for them.
+// The queue is saved, its files wait again after a restart.
+void AddToQueue(
+	not_null<Window::SessionController*> controller,
+	const MessageIdsList &ids);
+
+void RestoreQueue(not_null<Main::Session*> session);
+
+struct QueuedFile {
+	GlobalMsgId id;
+	QString path;
+	int64 ready = 0;
+	int64 size = 0;
+	bool paused = false;
+};
+
+// All the files that are not downloaded yet, also from Start().
+[[nodiscard]] std::vector<QueuedFile> QueuedFiles();
+[[nodiscard]] rpl::producer<> QueueChanges();
+[[nodiscard]] rpl::producer<> QueueProgress();
+void StartQueued(const base::flat_set<GlobalMsgId> &ids);
+bool CancelQueued(GlobalMsgId id);
 
 [[nodiscard]] Fn<void()> StartCallback(
 	not_null<Window::SessionController*> controller,

@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/components/promo_suggestions.h"
 #include "data/data_chat_filters.h"
 #include "data/data_cloud_themes.h"
+#include "data/data_own_phone.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
 #include "info/profile/info_profile_badge.h"

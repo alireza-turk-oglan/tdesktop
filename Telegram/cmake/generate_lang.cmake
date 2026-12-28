@@ -47,6 +47,10 @@ function(generate_lang target_name lang_file src_loc)
                 list(APPEND subset_headers ${gen_dst}/lang_subsets/${relative}.h)
                 set_property(SOURCE ${entry} APPEND PROPERTY COMPILE_DEFINITIONS
                     "LANG_KEYS_SUBSET=\"lang_subsets/${relative}.h\"")
+                if (MSVC)
+                    # The precompiled header is built without this definition.
+                    set_property(SOURCE ${entry} APPEND PROPERTY COMPILE_OPTIONS /wd4605)
+                endif()
             endif()
         endforeach()
 

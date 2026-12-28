@@ -750,6 +750,7 @@ struct PreparedBlock {
 	bool quoteAuthor = false;
 	bool footer = false;
 	bool forceTextSegment = false;
+	bool insideListItem = false;
 	bool orderedReversed = false;
 	std::optional<PreparedEditBlockSource> editBlock;
 	std::optional<PreparedEditListItemSource> editListItem;

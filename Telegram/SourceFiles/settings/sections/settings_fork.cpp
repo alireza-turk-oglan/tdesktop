@@ -104,6 +104,19 @@ void BuildCalendar(SectionBuilder &builder) {
 	builder.addDividerText(tr::lng_settings_fork_date_about());
 }
 
+void BuildTransfers(SectionBuilder &builder) {
+	builder.addSkip();
+	builder.addSubsectionTitle(tr::lng_settings_fork_transfers());
+	AddToggle(
+		builder,
+		u"fork/fast_transfers"_q,
+		tr::lng_settings_fork_fast_transfers(),
+		Option::FastTransfers,
+		{ u"speed"_q, u"boost"_q, u"network"_q });
+	builder.addSkip();
+	builder.addDividerText(tr::lng_settings_fork_fast_transfers_about());
+}
+
 void BuildMenus(SectionBuilder &builder) {
 	builder.addSkip();
 	builder.addSubsectionTitle(tr::lng_settings_fork_menus());
@@ -113,6 +126,18 @@ void BuildMenus(SectionBuilder &builder) {
 		tr::lng_turk_downloader(),
 		Option::TurkDownloader,
 		{ u"download"_q, u"zip"_q, u"save"_q });
+	AddToggle(
+		builder,
+		u"fork/copy_text_part"_q,
+		tr::lng_context_copy_text_part(),
+		Option::CopyTextPart,
+		{ u"select"_q, u"digits"_q, u"numbers"_q });
+	AddToggle(
+		builder,
+		u"fork/search_selected"_q,
+		tr::lng_context_search_selected(),
+		Option::SearchSelected,
+		{ u"find"_q });
 	AddToggle(
 		builder,
 		u"fork/message_shot"_q,
@@ -156,6 +181,12 @@ void BuildMessages(SectionBuilder &builder) {
 		tr::lng_settings_fork_no_link_previews(),
 		Option::NoLinkPreviews,
 		{ u"url"_q, u"webpage"_q });
+	AddToggle(
+		builder,
+		u"fork/stranger_links"_q,
+		tr::lng_settings_fork_stranger_links(),
+		Option::StrangerLinks,
+		{ u"url"_q, u"unknown"_q, u"spam"_q, u"keyboard"_q });
 	auto &stickers = base::options::lookup<bool>(
 		ChatHelpers::kOptionUnlimitedRecentStickers);
 	AddToggle(
@@ -212,6 +243,7 @@ const auto kMeta = BuildHelper({
 }, [](SectionBuilder &builder) {
 	BuildPrivacy(builder);
 	BuildCalendar(builder);
+	BuildTransfers(builder);
 	BuildMenus(builder);
 	BuildMessages(builder);
 	BuildProfiles(builder);

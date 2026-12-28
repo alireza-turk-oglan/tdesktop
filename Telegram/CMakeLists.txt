@@ -384,6 +384,8 @@ PRIVATE
     boxes/connection_box.h
     boxes/contacts_box.cpp
     boxes/contacts_box.h
+    boxes/copy_text_part_box.cpp
+    boxes/copy_text_part_box.h
     boxes/create_poll_box.cpp
     boxes/create_poll_box.h
     boxes/delete_messages_box.cpp
@@ -908,6 +910,10 @@ PRIVATE
     data/data_message_reactions.cpp
     data/data_message_reactions.h
     data/data_msg_id.h
+    data/data_message_api_fields.cpp
+    data/data_message_api_fields.h
+    data/data_own_phone.cpp
+    data/data_own_phone.h
     data/data_peer.cpp
     data/data_peer.h
     data/data_peer_bot_command.cpp
@@ -1938,6 +1944,8 @@ PRIVATE
     menu/menu_mark_as_read.h
     menu/menu_message_details.cpp
     menu/menu_message_details.h
+    menu/menu_search_selected.cpp
+    menu/menu_search_selected.h
     menu/menu_mute.cpp
     menu/menu_mute.h
     menu/menu_send.cpp
@@ -2342,6 +2350,8 @@ PRIVATE
     storage/storage_shared_media.h
     storage/storage_sparse_ids_list.cpp
     storage/storage_sparse_ids_list.h
+    storage/storage_transfer_limits.cpp
+    storage/storage_transfer_limits.h
     storage/storage_user_photos.cpp
     storage/storage_user_photos.h
     storage/streamed_file_downloader.cpp
@@ -2988,6 +2998,8 @@ PRIVATE
     tray.h
     turk_downloader/turk_downloader.cpp
     turk_downloader/turk_downloader.h
+    turk_downloader/turk_downloader_page.cpp
+    turk_downloader/turk_downloader_page.h
 )
 
 if (APPLE)

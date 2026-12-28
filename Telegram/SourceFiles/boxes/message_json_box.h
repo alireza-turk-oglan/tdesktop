@@ -18,8 +18,14 @@ class SessionController;
 // The message has to be one that can be copied and saved.
 [[nodiscard]] bool CanShowMessageJson(not_null<HistoryItem*> item);
 
-// Requests the message from the server and shows it as it was received.
+enum class MessageJsonType {
+	TelegramApi, // As it was received from the server.
+	BotApi,
+};
+
+// Requests the message from the server. Drag a side to change the width.
 void MessageJsonBox(
 	not_null<Ui::GenericBox*> box,
 	not_null<Window::SessionController*> controller,
-	FullMsgId itemId);
+	FullMsgId itemId,
+	MessageJsonType type);

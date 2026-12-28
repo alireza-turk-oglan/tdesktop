@@ -21,6 +21,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/call_delayed.h"
 #include "base/unixtime.h"
 #include "boxes/about_sponsored_box.h"
+#include "boxes/copy_text_part_box.h"
 #include "boxes/delete_messages_box.h"
 #include "boxes/message_shot_box.h"
 #include "boxes/moderate_messages_box.h"
@@ -103,6 +104,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_download_files.h"
 #include "menu/menu_item_rate_transcribe.h"
 #include "menu/menu_item_rate_transcribe_session.h"
+#include "menu/menu_search_selected.h"
 #include "menu/menu_sponsored.h"
 #include "menu/menu_timecode_action.h"
 #include "payments/payments_reaction_process.h"
@@ -3489,6 +3491,13 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						}
 					},
 					&st::menuIconCopy);
+				if (item && hasSelectedText()) {
+					Menu::AddSearchSelectedAction(
+						_menu.get(),
+						item,
+						selectedText.rich.text,
+						_controller);
+				}
 			}
 			if (item && !Ui::SkipTranslate(selectedText.rich)) {
 				const auto peer = item->history()->peer;
@@ -3530,6 +3539,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					_widget->confirmDeleteSelected();
 				}, &st::menuIconDelete);
 			}
+			AddCopyTextPartAction(_menu.get(), controller, getSelectedItems());
 			AddMessageShotAction(_menu.get(), controller, getSelectedItems());
 			TurkDownloader::AddMenuAction(
 				_menu.get(),
@@ -3665,6 +3675,13 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						}
 					},
 					&st::menuIconCopy);
+				if (item && hasSelectedText()) {
+					Menu::AddSearchSelectedAction(
+						_menu.get(),
+						item,
+						selectedText.rich.text,
+						_controller);
+				}
 			}
 			if (item && !Ui::SkipTranslate(selectedText.rich)) {
 				const auto peer = item->history()->peer;
@@ -3859,6 +3876,7 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					_widget->confirmDeleteSelected();
 				}, &st::menuIconDelete);
 			}
+			AddCopyTextPartAction(_menu.get(), controller, getSelectedItems());
 			AddMessageShotAction(_menu.get(), controller, getSelectedItems());
 			TurkDownloader::AddMenuAction(
 				_menu.get(),

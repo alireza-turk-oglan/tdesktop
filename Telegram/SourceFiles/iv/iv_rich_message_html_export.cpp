@@ -1139,7 +1139,7 @@ void SerializeBlocks(
 	SerializeBlocks(&body, page.blocks, context);
 	auto result = QString();
 	result += u"<!DOCTYPE html>\n<html%1>\n<head>\n"_q.arg(
-		page.rtl ? u" dir=\"rtl\""_q : QString());
+		(page.rtl || RichPageStartsRtl(page)) ? u" dir=\"rtl\""_q : QString());
 	result += u"<meta charset=\"utf-8\">\n"_q;
 	result += u"<meta name=\"generator\" content=\"%1\">\n"_q.arg(
 		RichExportGeneratorMarker());

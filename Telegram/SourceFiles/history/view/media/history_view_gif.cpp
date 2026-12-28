@@ -1364,10 +1364,21 @@ void Gif::drawCornerStatus(
 	const auto download = downloadInCorner()
 		&& !dataLoaded()
 		&& !_data->loadedInMediaCache();
+	const auto &text = (own && !own->frozenStatusText.isEmpty())
+		? own->frozenStatusText
+		: _statusText;
+	const auto addSize = _data->isVideoFile()
+		&& !_realParent->allowsMediaDownloadControls()
+		&& (_statusSize < 0 || _statusSize == Ui::FileStatusSizeLoaded);
 	PaintVideoCornerStatus(p, context, {
-		.text = ((own && !own->frozenStatusText.isEmpty())
-			? own->frozenStatusText
-			: _statusText),
+		.text = (addSize
+			? tr::lng_duration_and_size(
+				tr::now,
+				lt_duration,
+				text,
+				lt_size,
+				_downloadSize)
+			: text),
 		.downloadSize = _downloadSize,
 		.position = position,
 		.outerWidth = width(),

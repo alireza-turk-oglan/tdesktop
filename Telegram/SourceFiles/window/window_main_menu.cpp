@@ -45,6 +45,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/localstorage.h"
 #include "storage/storage_account.h"
 #include "support/support_templates.h"
+#include "turk_downloader/turk_downloader_page.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/controls/button_context_menu.h"
 #include "ui/controls/swipe_handler.h"
@@ -856,6 +857,14 @@ void MainMenu::setupMenu() {
 	)->setClickedCallback([=] {
 		controller->showSettings();
 	});
+	if (Fork::Enabled(Fork::Option::TurkDownloader)) {
+		addAction(
+			tr::lng_turk_downloader(),
+			{ &st::menuIconDownload }
+		)->setClickedCallback([=] {
+			controller->show(Box(TurkDownloader::PageBox, controller));
+		});
+	}
 	addAction(
 		tr::lng_settings_fork(),
 		{ &st::menuIconCustomize }
