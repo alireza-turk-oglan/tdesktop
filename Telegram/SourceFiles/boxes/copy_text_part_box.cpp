@@ -58,23 +58,6 @@ public:
 	return ch;
 }
 
-void ReplaceDigits(TextWithEntities &text) {
-	const auto original = text.text;
-	for (auto &ch : text.text) {
-		ch = WithEnglishDigit(ch);
-	}
-	for (const auto &entity : text.entities) {
-		// Another digit in a link would open another page.
-		if (entity.type() == EntityType::Url
-			|| entity.type() == EntityType::Email) {
-			text.text.replace(
-				entity.offset(),
-				entity.length(),
-				original.mid(entity.offset(), entity.length()));
-		}
-	}
-}
-
 [[nodiscard]] TextWithEntities ItemText(not_null<HistoryItem*> item) {
 	if (!item->computeUnavailableReason().isEmpty()) {
 		return {};
@@ -97,7 +80,9 @@ void ReplaceDigits(TextWithEntities &text) {
 		}
 		result.append(std::move(text));
 	}
-	ReplaceDigits(result);
+	for (auto &ch : result.text) {
+		ch = WithEnglishDigit(ch);
+	}
 
 	// A selection can't be started on a link, such as a phone number.
 	return Ui::Text::Filtered(result, {
