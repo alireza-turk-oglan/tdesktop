@@ -206,7 +206,7 @@ void FillMedia(
 		return QString();
 	}
 	const auto name = DatedName(
-		u"TurkDownloader"_q,
+		u"Tg Downloader"_q,
 		base::unixtime::now(),
 		QString());
 	const auto base = QDir(basePath).absoluteFilePath(name);

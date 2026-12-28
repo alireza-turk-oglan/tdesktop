@@ -36,7 +36,7 @@ Toggle OptionMessagesFrom({
 });
 Toggle OptionTurkDownloader({
 	.id = "fork-turk-downloader",
-	.name = "TurkDownloader",
+	.name = "Tg Downloader",
 	.defaultValue = true,
 });
 Toggle OptionForwardsCount({

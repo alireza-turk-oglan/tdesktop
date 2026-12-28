@@ -6,8 +6,8 @@ Telegram Desktop {version}, 64-bit Windows.
 - A mark for mutual contacts in the contacts list and in the profile.
 - Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Tg Settings.
 - Shot: a picture of the selected messages.
-- TurkDownloader: saves all the selected media at once and sends it as one ZIP.
-- TurkDownloader downloads the new version if a message is edited meanwhile, and retries failed files.
+- Tg Downloader: saves all the selected media at once and sends it as one ZIP.
+- Tg Downloader downloads the new version if a message is edited meanwhile, and retries failed files.
 - Message details with the raw JSON, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, also with Find by ID in the main menu, forwards count, all recent stickers.
 - The build number of the fork in the main menu.
