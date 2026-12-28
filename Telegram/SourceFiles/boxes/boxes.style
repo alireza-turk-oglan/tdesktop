@@ -874,3 +874,7 @@ messageShotSkip: 8px;
 messageShotTileHeight: 900px;
 
 findByIdLabelMargin: margins(22px, 12px, 22px, 8px);
+
+messageJsonLabel: FlatLabel(boxLabel) {
+	minWidth: 100px;
+}

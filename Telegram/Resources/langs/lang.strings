@@ -2047,6 +2047,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_message_details_group" = "Group";
 "lng_message_details_channel" = "Channel";
 "lng_message_details_copy_all" = "Copy all";
+"lng_message_details_json" = "Raw JSON";
+"lng_message_json_copy" = "Copy";
+"lng_message_json_failed" = "Couldn't get this message from Telegram.";
 "lng_message_details_id" = "Message ID";
 "lng_message_details_from" = "From";
 "lng_message_details_from_id" = "Sender ID";

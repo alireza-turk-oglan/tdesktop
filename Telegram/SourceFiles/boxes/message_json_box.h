@@ -1,0 +1,25 @@
+/*
+This file is part of Telegram Desktop,
+the official desktop application for the Telegram messaging service.
+
+For license and copyright information please follow this link:
+https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+*/
+#pragma once
+
+#include "ui/layers/generic_box.h"
+
+class HistoryItem;
+
+namespace Window {
+class SessionController;
+} // namespace Window
+
+// The message has to be one that can be copied and saved.
+[[nodiscard]] bool CanShowMessageJson(not_null<HistoryItem*> item);
+
+// Requests the message from the server and shows it as it was received.
+void MessageJsonBox(
+	not_null<Ui::GenericBox*> box,
+	not_null<Window::SessionController*> controller,
+	FullMsgId itemId);

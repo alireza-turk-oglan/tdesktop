@@ -8,7 +8,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - Shot: a picture of the selected messages.
 - TurkDownloader: saves all the selected media at once and sends it as one ZIP.
 - TurkDownloader downloads the new version if a message is edited meanwhile, and retries failed files.
-- Message details, messages of one person in a group, deleting all your own messages from a group.
+- Message details with the raw JSON, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, also with Find by ID in the main menu, forwards count, all recent stickers.
 - The build number of the fork in the main menu.
 - All of these options are in one place, Tg Settings in the main menu, with a new one that blurs phone numbers.
