@@ -420,6 +420,8 @@ PRIVATE
     boxes/max_invite_box.h
     boxes/message_video_edit.cpp
     boxes/message_video_edit.h
+    boxes/message_json_box.cpp
+    boxes/message_json_box.h
     boxes/message_shot_box.cpp
     boxes/message_shot_box.h
     boxes/moderate_messages_box.cpp

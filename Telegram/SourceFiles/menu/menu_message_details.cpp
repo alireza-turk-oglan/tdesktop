@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_message_details.h"
 
 #include "base/unixtime.h"
+#include "boxes/message_json_box.h"
 #include "data/data_changes.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
@@ -338,8 +339,19 @@ void AddMessageDetailsAction(
 			controller);
 	}
 
+	const auto itemId = item->fullId();
+	const auto addJson = [&] {
+		if (CanShowMessageJson(item)) {
+			details->addSeparator();
+			details->addAction(tr::lng_message_details_json(tr::now), [=] {
+				controller->show(Box(MessageJsonBox, controller, itemId));
+			}, &st::menuIconFile);
+		}
+	};
+
 	const auto peer = item->history()->peer;
 	if (!peer->isChat() && !peer->isChannel()) {
+		addJson();
 		return;
 	}
 	const auto section = peer->isBroadcast()
@@ -347,7 +359,8 @@ void AddMessageDetailsAction(
 		: addSection(tr::lng_message_details_group, st::menuIconGroups);
 	FillSubmenu(section, CollectChat(item), controller);
 
-	const auto itemId = item->fullId();
+	addJson();
+
 	const auto owner = &item->history()->owner();
 	peer->session().changes().peerUpdates(
 		peer,
