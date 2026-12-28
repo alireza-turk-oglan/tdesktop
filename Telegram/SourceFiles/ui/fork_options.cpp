@@ -77,6 +77,11 @@ Toggle OptionFastTransfers({
 	.name = "Faster downloads and uploads",
 	.defaultValue = true,
 });
+Toggle OptionStrangerLinks({
+	.id = "fork-stranger-links",
+	.name = "Links and buttons from strangers",
+	.defaultValue = true,
+});
 
 [[nodiscard]] Toggle &Lookup(Option option) {
 	switch (option) {
@@ -93,6 +98,7 @@ Toggle OptionFastTransfers({
 	case Option::HighQualityVoice: return OptionHighQualityVoice;
 	case Option::NoLinkPreviews: return OptionNoLinkPreviews;
 	case Option::FastTransfers: return OptionFastTransfers;
+	case Option::StrangerLinks: return OptionStrangerLinks;
 	}
 	Unexpected("Option in Fork::Lookup.");
 }

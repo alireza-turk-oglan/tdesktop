@@ -27,6 +27,7 @@ Most of these can be turned on and off in **Tg Settings** in the main menu.
 - **Accounts list in Info.** The list in **Settings > Info** can be collapsed with an arrow, like in the main menu.
 - **High quality voice messages.** Your voice messages are recorded in 256 kbps instead of 32, so their files are larger. Turn it off in **Tg Settings** to record like Telegram does.
 - **Links without a preview.** Turn on **Send links without a preview** in **Tg Settings**, and the links you send get no preview. It is off by default.
+- **Links and buttons from strangers.** Telegram turns off the links and hides the inline buttons in messages of people who aren't in your contacts until you add or accept them. Here they work right away, so check a link or a button before you open it. Turn it off in **Tg Settings** to get the behavior of Telegram back.
 - **Faster downloads and uploads.** Files are transferred over up to 16 connections instead of 8, and start with 4 instead of 1. The speed limits of Telegram itself stay. Turn it off in **Tg Settings** if your connection gets unstable.
 - **Forwards count.** Channel posts show how many times they were forwarded.
 - **More recent stickers.** All the recent stickers that Telegram keeps are shown.

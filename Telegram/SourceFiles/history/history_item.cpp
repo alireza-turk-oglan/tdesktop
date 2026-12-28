@@ -79,6 +79,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/file_upload.h"
 #include "storage/storage_shared_media.h"
 #include "tgw/tgw_media.h"
+#include "ui/fork_options.h"
 #include "ui/text/format_values.h"
 #include "ui/text/text_isolated_emoji.h"
 #include "ui/text/text_utilities.h"
@@ -2298,7 +2299,9 @@ UserData *HistoryItem::getMessageBot() const {
 }
 
 bool HistoryItem::hideLinks() const {
-	return !out() && history()->peer->hideLinks();
+	return !out()
+		&& history()->peer->hideLinks()
+		&& !Fork::Enabled(Fork::Option::StrangerLinks);
 }
 
 bool HistoryItem::hideInlineKeyboard() const {

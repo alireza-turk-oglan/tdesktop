@@ -23,6 +23,7 @@ enum class Option {
 	HighQualityVoice,
 	NoLinkPreviews,
 	FastTransfers,
+	StrangerLinks,
 };
 
 [[nodiscard]] bool Enabled(Option option);
