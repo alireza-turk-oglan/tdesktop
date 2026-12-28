@@ -3,6 +3,9 @@ name: Build app
 # The build itself, for 64-bit Windows. It is used by fork-release.yml and
 # fork-test.yml and publishes nothing, the files are left in the "release" and
 # "installer" artifacts.
+#
+# Only what changed since the last successful build is compiled, the files of
+# that build are kept in a separate release, see build_files.sh.
 
 on:
   workflow_call:
@@ -22,6 +25,10 @@ on:
         description: Tells builds of the same version apart for the updater.
         type: string
         required: true
+      clean:
+        description: Compile everything, without the files of the last build.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -167,6 +174,8 @@ jobs:
     name: Build app
     needs: libraries
     runs-on: windows-latest
+    permissions:
+      contents: write
     defaults:
       run:
         shell: cmd
@@ -242,6 +251,22 @@ jobs:
           printf 'const char *PrivateKey = "";\nconst char *PrivateBetaKey = "";\n' > $TBUILD/DesktopPrivate/packer_private.h
           printf 'static const char *AlphaPrivateKey = "";\n' > $TBUILD/DesktopPrivate/alpha_private.h
 
+      # Without these files the build is only slower, so it never fails here.
+      - name: Take the files of the last build.
+        if: ${{ !inputs.clean }}
+        shell: bash
+        env: &build-files
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LIBRARIES_KEY: ${{ env.CACHE_KEY }}
+          BUILD_FILES_SECRET: ${{ secrets.FORK_UPDATE_SECRET }}
+        run: |
+          cd $TBUILD
+          if ! tdesktop/.github/scripts/build_files.sh restore; then
+            echo "::warning::Could not take the files of the last build, compiling everything."
+            rm -rf tdesktop/out
+          fi
+
       - name: Telegram Desktop build.
         env:
           API_ID: ${{ secrets.TELEGRAM_API_ID }}
@@ -310,6 +335,16 @@ jobs:
           path: ${{ env.TBUILD }}\tdesktop\out\Release\release\
           if-no-files-found: error
           retention-days: 7
+
+      # After a failure the files of the last successful build stay.
+      - name: Keep the files for the next build.
+        continue-on-error: true
+        timeout-minutes: 40
+        shell: bash
+        env: *build-files
+        run: |
+          cd $TBUILD
+          tdesktop/.github/scripts/build_files.sh save
 
   # A separate job, so that it can be run again without building the app.
   installer:
