@@ -15,6 +15,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - Search by numeric ID and phone number, also with Find by ID in the main menu, forwards count, all recent stickers.
 - Voice messages are recorded in high quality, 256 kbps instead of 32.
 - Links can be sent without a preview, turn it on in Tg Settings.
+- Downloads and uploads use more connections at the same time.
 - The build number of the fork in the main menu.
 - All of these options are in one place, Tg Settings in the main menu, with one that blurs your own phone number.
 - The accounts list in Settings > Info can be collapsed, like in the main menu.

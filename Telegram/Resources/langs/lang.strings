@@ -963,6 +963,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_fork_hide_phones_about" = "Covers the numbers of your own accounts in settings, profiles and contact cards. Numbers of other people are shown as usual.";
 "lng_settings_fork_date" = "Date and time";
 "lng_settings_fork_date_about" = "Shows dates in the Persian calendar and the time in Iran. The change needs a restart.";
+"lng_settings_fork_transfers" = "Downloads and uploads";
+"lng_settings_fork_fast_transfers" = "Faster downloads and uploads";
+"lng_settings_fork_fast_transfers_about" = "Uses more connections at the same time. Telegram still limits the speed of accounts without Premium. Turn this off if your connection gets unstable.";
 "lng_settings_fork_menus" = "Message menu";
 "lng_settings_fork_messages_from" = "Messages of one person in groups";
 "lng_settings_fork_messages" = "Messages and stickers";

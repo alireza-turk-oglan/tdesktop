@@ -72,6 +72,11 @@ Toggle OptionNoLinkPreviews({
 	.id = "fork-no-link-previews",
 	.name = "Send links without a preview",
 });
+Toggle OptionFastTransfers({
+	.id = "fork-fast-transfers",
+	.name = "Faster downloads and uploads",
+	.defaultValue = true,
+});
 
 [[nodiscard]] Toggle &Lookup(Option option) {
 	switch (option) {
@@ -87,6 +92,7 @@ Toggle OptionNoLinkPreviews({
 	case Option::MutualContacts: return OptionMutualContacts;
 	case Option::HighQualityVoice: return OptionHighQualityVoice;
 	case Option::NoLinkPreviews: return OptionNoLinkPreviews;
+	case Option::FastTransfers: return OptionFastTransfers;
 	}
 	Unexpected("Option in Fork::Lookup.");
 }
