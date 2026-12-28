@@ -60,6 +60,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/storage_facade.h"
 #include "support/support_helper.h"
 #include "tgw/tgw_storage.h"
+#include "turk_downloader/turk_downloader.h"
 #include "ui/layers/generic_box.h"
 #include "ui/text/text_utilities.h"
 #include "wallet/wallet_panel.h"
@@ -273,6 +274,9 @@ Session::Session(
 	_api->requestNotifySettings(MTP_inputNotifyBroadcasts());
 
 	Core::App().downloadManager().trackSession(this);
+	crl::on_main(this, [=] {
+		TurkDownloader::RestoreQueue(this);
+	});
 	Tgw::StartStorage(this);
 
 	appConfig().value(

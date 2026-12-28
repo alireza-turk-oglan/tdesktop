@@ -104,6 +104,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_download_files.h"
 #include "menu/menu_item_rate_transcribe.h"
 #include "menu/menu_item_rate_transcribe_session.h"
+#include "menu/menu_search_selected.h"
 #include "menu/menu_sponsored.h"
 #include "menu/menu_timecode_action.h"
 #include "payments/payments_reaction_process.h"
@@ -3490,6 +3491,13 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						}
 					},
 					&st::menuIconCopy);
+				if (item && hasSelectedText()) {
+					Menu::AddSearchSelectedAction(
+						_menu.get(),
+						item,
+						selectedText.rich.text,
+						_controller);
+				}
 			}
 			if (item && !Ui::SkipTranslate(selectedText.rich)) {
 				const auto peer = item->history()->peer;
@@ -3667,6 +3675,13 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 						}
 					},
 					&st::menuIconCopy);
+				if (item && hasSelectedText()) {
+					Menu::AddSearchSelectedAction(
+						_menu.get(),
+						item,
+						selectedText.rich.text,
+						_controller);
+				}
 			}
 			if (item && !Ui::SkipTranslate(selectedText.rich)) {
 				const auto peer = item->history()->peer;

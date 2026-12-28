@@ -134,6 +134,12 @@ void BuildMenus(SectionBuilder &builder) {
 		{ u"select"_q, u"digits"_q, u"numbers"_q });
 	AddToggle(
 		builder,
+		u"fork/search_selected"_q,
+		tr::lng_context_search_selected(),
+		Option::SearchSelected,
+		{ u"find"_q });
+	AddToggle(
+		builder,
 		u"fork/message_shot"_q,
 		tr::lng_context_message_shot(),
 		Option::MessageShot,
