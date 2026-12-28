@@ -5861,6 +5861,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_turk_downloader_queued_already" = "It's already in the queue.";
 "lng_turk_downloader_open_queue" = "Open";
 "lng_turk_downloader_missing" = "This file is no longer on the disk.";
+"lng_turk_downloader_not_started" = "Not started";
+"lng_turk_downloader_start" = "Start Download";
+"lng_turk_downloader_start_all" = "Start shown";
 "lng_turk_downloader_cancel_all" = "Cancel shown";
 "lng_turk_downloader_delete_all" = "Delete shown files";
 "lng_context_select_msg_bulk" = "Select up to this message";
