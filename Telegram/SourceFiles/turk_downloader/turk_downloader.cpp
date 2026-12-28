@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_session.h"
 #include "history/history.h"
 #include "history/history_item.h"
+#include "lang/lang_jalali.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "mainwidget.h"
@@ -101,8 +102,14 @@ struct Entry {
 		const QString &prefix,
 		TimeId date,
 		const QString &extension) {
+	const auto parsed = base::unixtime::parse(date);
+	const auto day = Lang::ToCalendar(parsed.date());
 	return prefix
-		+ base::unixtime::parse(date).toString(u"_yyyy-MM-dd_HH-mm-ss"_q)
+		+ u"_%1-%2-%3_"_q
+			.arg(day.year, 4, 10, QChar('0'))
+			.arg(day.month, 2, 10, QChar('0'))
+			.arg(day.day, 2, 10, QChar('0'))
+		+ parsed.toString(u"HH-mm-ss"_q)
 		+ extension;
 }
 
@@ -205,11 +212,7 @@ void FillMedia(
 	if (basePath.isEmpty()) {
 		return QString();
 	}
-	const auto name = DatedName(
-		u"Tg Downloader"_q,
-		base::unixtime::now(),
-		QString());
-	const auto base = QDir(basePath).absoluteFilePath(name);
+	const auto base = QDir(basePath).absoluteFilePath(u"Tg Downloader"_q);
 	auto result = base;
 	for (auto i = 2; QFileInfo::exists(result); ++i) {
 		result = base + u" (%1)"_q.arg(i);
