@@ -40,26 +40,43 @@ jobs:
   libraries:
     name: Libraries
     runs-on: windows-latest
+    outputs:
+      ready: ${{ steps.ready.outputs.cache-hit == 'true' || steps.release.outputs.hit == 'true' || steps.libraries.outcome == 'success' }}
     defaults:
       run:
         shell: cmd
     steps:
       - &directories
         name: Prepare directories.
+        env:
+          LIBRARIES_READY: ${{ needs.libraries.outputs.ready }}
         run: |
-          mkdir %userprofile%\TBuild\Libraries
-          mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
+          rem C: is slow and almost full, so the app is built on the drive of
+          rem the workspace. The libraries are prepared on C:, their real path
+          rem is a part of their keys, on another path all are built again.
+          if "%LIBRARIES_READY%"=="true" (
+            mkdir %GITHUB_WORKSPACE%\TBuild\Libraries
+            mklink /j %userprofile%\TBuild %GITHUB_WORKSPACE%\TBuild
+            echo FAST_DRIVE=true>>%GITHUB_ENV%
+          ) else (
+            mkdir %userprofile%\TBuild\Libraries
+            mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
+          )
           echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
           echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
 
-      - &clone
-        name: Clone.
+      # Only what the key of the libraries is computed from.
+      - name: Clone the library scripts.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.commit }}
-          submodules: recursive
           persist-credentials: false
           path: ${{ env.TBUILD }}\tdesktop
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Telegram/build/prepare/prepare.py
+            /docs/building-win.md
+            /.github/scripts/build_files.sh
 
       - &setup
         name: First set up.
@@ -83,9 +100,48 @@ jobs:
           key: ${{ env.CACHE_KEY }}-full
           lookup-only: true
 
-      - &atl
-        name: Visual Studio ATL component.
+      # GitHub removes a cache that wasn't used for a week.
+      - name: Take the libraries from the release.
+        id: release
         if: steps.ready.outputs.cache-hit != 'true'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LIBRARIES_KEY: ${{ env.CACHE_KEY }}
+        run: |
+          cd $TBUILD
+          tdesktop/.github/scripts/build_files.sh restore-libraries
+          echo "hit=true" >> $GITHUB_OUTPUT
+
+      - name: Save the libraries from the release.
+        if: steps.release.outputs.hit == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: *cached-paths
+          key: ${{ env.CACHE_KEY }}-full
+
+      - name: Prepare for a full clone.
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
+        run: rmdir /s /q %TBUILD%\tdesktop
+
+      - &clone
+        name: Clone.
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.commit }}
+          submodules: recursive
+          persist-credentials: false
+          path: ${{ env.TBUILD }}\tdesktop
+
+      # Installing ATL takes 5-7 minutes and adds only a few small files to the
+      # toolset, so they are cached and copied there.
+      - &toolset-folder
+        name: Visual Studio toolset.
+        id: vs
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
         shell: pwsh
         run: |
           $installer = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer'
@@ -93,25 +149,68 @@ jobs:
           if (-not $path) {
             throw "No Visual Studio instance provides the 14.44 toolset."
           }
-          $header = Join-Path $path 'VC\Tools\MSVC\14.44.*\atlmfc\include\atlbase.h'
-          if (Test-Path $header) {
-            exit 0
+          $tools = @(Get-ChildItem (Join-Path $path 'VC\Tools\MSVC') -Filter '14.44.*' | Sort-Object Name)[-1]
+          "path=$path" >> $env:GITHUB_OUTPUT
+          "tools=$($tools.FullName)" >> $env:GITHUB_OUTPUT
+          "version=$($tools.Name)" >> $env:GITHUB_OUTPUT
+
+      - &restore-atl
+        name: Restore ATL.
+        id: atl
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.TBUILD }}\atl
+          key: fork-atl-${{ steps.vs.outputs.version }}
+
+      - &atl
+        name: Visual Studio ATL component.
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
+        shell: pwsh
+        env:
+          VS_PATH: ${{ steps.vs.outputs.path }}
+          VS_TOOLS: ${{ steps.vs.outputs.tools }}
+        run: |
+          $header = "$env:VS_TOOLS\atlmfc\include\atlbase.h"
+          $kept = "$env:TBUILD\atl"
+          if (-not (Test-Path $header) -and (Test-Path "$kept\atlmfc\include\atlbase.h")) {
+            Copy-Item "$kept\*" $env:VS_TOOLS -Recurse -Force
           }
-          $process = Start-Process -FilePath "$installer\setup.exe" -Wait -PassThru -ArgumentList @(
-            'modify',
-            '--installPath', "`"$path`"",
-            '--add', 'Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL',
-            '--quiet', '--norestart', '--nocache'
-          )
-          if ($process.ExitCode -notin @(0, 3010) -or -not (Test-Path $header)) {
-            throw "Could not install ATL, the installer exited with $($process.ExitCode)."
+          if (-not (Test-Path $header)) {
+            $installer = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer'
+            $process = Start-Process -FilePath "$installer\setup.exe" -Wait -PassThru -ArgumentList @(
+              'modify',
+              '--installPath', "`"$env:VS_PATH`"",
+              '--add', 'Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL',
+              '--quiet', '--norestart', '--nocache'
+            )
+            if ($process.ExitCode -notin @(0, 3010) -or -not (Test-Path $header)) {
+              throw "Could not install ATL, the installer exited with $($process.ExitCode)."
+            }
           }
+          if (-not (Test-Path $kept)) {
+            New-Item -ItemType Directory "$kept\Auxiliary" | Out-Null
+            Copy-Item "$env:VS_TOOLS\atlmfc" $kept -Recurse
+            Copy-Item "$env:VS_TOOLS\Auxiliary\Microsoft.VC.*ATL*.props" "$kept\Auxiliary"
+          }
+
+      - &save-atl
+        name: Save ATL.
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true' && steps.atl.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.TBUILD }}\atl
+          key: fork-atl-${{ steps.vs.outputs.version }}
 
       - &cleanup
         name: Clean up preinstalled software.
-        if: steps.ready.outputs.cache-hit != 'true'
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
         shell: pwsh
         run: |
+          if ($env:FAST_DRIVE -eq 'true') {
+            exit 0
+          }
           $before = (Get-PSDrive C).Free / 1GB
           Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -ErrorAction SilentlyContinue
           Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "C:\ProgramData\DockerDesktop", "C:\Program Files\PostgreSQL", "C:\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL" -Recurse -Force -ErrorAction SilentlyContinue
@@ -122,7 +221,7 @@ jobs:
 
       - &toolset
         name: Native Tools Command Prompt.
-        if: steps.ready.outputs.cache-hit != 'true'
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
         uses: Eden-CI/msvc-dev-cmd@1bd71f95d6f3d1b2b3395b335cc63bcdc90cf223
         with:
           arch: x64
@@ -131,7 +230,7 @@ jobs:
 
       - &nuget
         name: NuGet sources.
-        if: steps.ready.outputs.cache-hit != 'true'
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
         run: |
           nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
           nuget sources Add -Source https://api.nuget.org/v3/index.json & exit 0
@@ -139,7 +238,7 @@ jobs:
       - &restore
         name: Restore libraries.
         id: cache
-        if: steps.ready.outputs.cache-hit != 'true'
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: *cached-paths
@@ -150,7 +249,7 @@ jobs:
 
       - name: Libraries.
         id: libraries
-        if: steps.ready.outputs.cache-hit != 'true'
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
         timeout-minutes: 290
         continue-on-error: true
         run: |
@@ -159,12 +258,12 @@ jobs:
 
       - &prune
         name: Free up some disk space.
-        if: steps.ready.outputs.cache-hit != 'true'
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
         shell: bash
         run: bash "$TBUILD/tdesktop/Telegram/build/libraries_prune.sh" "$LibrariesPath" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*'
 
       - name: Save libraries.
-        if: steps.ready.outputs.cache-hit != 'true'
+        if: steps.ready.outputs.cache-hit != 'true' && steps.release.outputs.hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: *cached-paths
@@ -183,15 +282,18 @@ jobs:
       - *directories
       - *clone
       - *setup
+      - *toolset-folder
+      - *restore-atl
       - *atl
+      - *save-atl
       - *cleanup
       - *toolset
       - *nuget
       - *restore
 
-      # The compiler runs out of memory with the default page file. The build
-      # itself fills most of C:, so D: takes as much of the page file as fits,
-      # in full size at once, the compiler fails when it has to grow.
+      # The compiler runs out of memory with the default page file. D: takes as
+      # much of the page file as fits, in full size at once, the compiler fails
+      # when it has to grow.
       - name: Page file sizes.
         id: pagefile
         shell: pwsh
@@ -224,6 +326,7 @@ jobs:
           disk-root: "C:"
 
       - name: Finish libraries.
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           set CARGO_INCREMENTAL=0
           %TBUILD%\tdesktop\Telegram\build\prepare\win.bat silent
@@ -274,8 +377,12 @@ jobs:
         run: |
           cd %TBUILD%\tdesktop\Telegram
 
-          call configure.bat ^
-          x64 ^
+          rem With Ninja a new phrase in lang.strings recompiles only the files
+          rem that use it, Visual Studio projects recompile almost everything.
+          rem A line after ^ must not start with a quote, cmd escapes it.
+          set CC=cl
+          set CXX=cl
+          call configure.bat "-GNinja Multi-Config" ^
           -D TDESKTOP_API_ID=%API_ID% ^
           -D TDESKTOP_API_HASH=%API_HASH% ^
           -D CMAKE_CONFIGURATION_TYPES=Release ^
@@ -287,10 +394,13 @@ jobs:
           -D TDESKTOP_CANARY_COUNTER=${{ inputs.counter }} ^
           -D TDESKTOP_FORK_UPDATE_URL=${{ github.server_url }}/${{ github.repository }}/releases/latest/download || exit /b 1
 
+          rem The progress in the log: percent, files, passed and remaining time.
+          set "NINJA_STATUS=[%%p | %%f/%%t | %%w, about %%W left] "
+
           rem Already compiled files are kept, so a run that failed for lack
           rem of memory continues from where it stopped.
           for /l %%i in (1,1,3) do (
-            cmake --build ..\out --config Release --parallel && exit /b 0
+            cmake --build ..\out --config Release --parallel 5 -- -k 0 && exit /b 0
             powershell -Command "Get-PSDrive C, D | Format-Table Name, Used, Free"
           )
           exit /b 1
@@ -345,6 +455,15 @@ jobs:
         run: |
           cd $TBUILD
           tdesktop/.github/scripts/build_files.sh save
+
+      - name: Keep the libraries in the release.
+        continue-on-error: true
+        timeout-minutes: 40
+        shell: bash
+        env: *build-files
+        run: |
+          cd $TBUILD
+          tdesktop/.github/scripts/build_files.sh save-libraries
 
   # A separate job, so that it can be run again without building the app.
   installer:
