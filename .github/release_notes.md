@@ -6,6 +6,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - A mark for mutual contacts in the contacts list and in the profile.
 - Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Tg Settings.
 - Copy part of text: opens a message, caption or formatted message in a window to copy any part of it, with English digits.
+- English, link and username lines in rich messages that start in Persian are aligned to the left.
 - Shot: a picture of the selected messages.
 - Tg Downloader: saves all the selected media at once and sends it as one ZIP.
 - Tg Downloader page in the main menu: the downloaded files and the queue, with filters by type and by chat.
