@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_menu_news" = "News";
 "lng_menu_settings" = "Settings";
 "lng_menu_about" = "About";
+"lng_menu_fork_build" = "Build {number}";
 "lng_menu_update" = "Update";
 "lng_menu_night_mode" = "Night Mode";
 "lng_menu_add_account" = "Add Account";
@@ -949,7 +950,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_version_info" = "Version and updates";
 "lng_settings_system_integration" = "System integration";
 "lng_settings_jalali_calendar" = "Persian (Jalali) calendar";
-"lng_settings_fork" = "Extra features";
+"lng_find_by_id" = "Find by ID";
+"lng_find_by_id_placeholder" = "ID or phone number";
+"lng_find_by_id_find" = "Find";
+"lng_find_by_id_about" = "Enter the numeric ID of a user, group or channel, or a phone number that starts with + or 0.";
+"lng_find_by_id_bad" = "This is neither a numeric ID nor a phone number.";
+"lng_find_by_id_unknown" = "Not found. Telegram opens an ID only if the app has already seen its owner. Open a chat or a group where they are, then try again.";
+"lng_find_by_id_no_phone" = "Not found. This number isn't on Telegram, or its owner doesn't let others find them by number.";
+"lng_settings_fork" = "Tg Settings (Extra features)";
 "lng_settings_fork_privacy" = "Privacy";
 "lng_settings_fork_hide_phones" = "Blur phone numbers";
 "lng_settings_fork_hide_phones_about" = "Covers your own number and the numbers of other people in settings, profiles and contact cards. Click a covered number in a profile to see it.";
@@ -962,6 +970,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_fork_recent_stickers" = "Show all recent stickers";
 "lng_settings_fork_profiles" = "Profiles and contacts";
 "lng_settings_fork_peer_ids" = "Numeric ID in profiles";
+"lng_settings_fork_find_by_id" = "Find by ID in the main menu";
 "lng_settings_fork_mutual_contacts" = "Mark mutual contacts";
 "lng_settings_performance" = "Performance";
 "lng_settings_enable_hwaccel" = "Hardware accelerated video decoding";

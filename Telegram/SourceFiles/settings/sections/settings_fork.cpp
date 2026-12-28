@@ -167,6 +167,12 @@ void BuildProfiles(SectionBuilder &builder) {
 		{ u"id"_q });
 	AddToggle(
 		builder,
+		u"fork/find_by_id"_q,
+		tr::lng_settings_fork_find_by_id(),
+		Option::FindById,
+		{ u"search"_q, u"phone"_q });
+	AddToggle(
+		builder,
 		u"fork/mutual_contacts"_q,
 		tr::lng_settings_fork_mutual_contacts(),
 		Option::MutualContacts);

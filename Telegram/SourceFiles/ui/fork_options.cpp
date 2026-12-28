@@ -49,6 +49,11 @@ Toggle OptionPeerIds({
 	.name = "Numeric ID in profiles",
 	.defaultValue = true,
 });
+Toggle OptionFindById({
+	.id = "fork-find-by-id",
+	.name = "Find by ID in the main menu",
+	.defaultValue = true,
+});
 Toggle OptionMutualContacts({
 	.id = "fork-mutual-contacts",
 	.name = "Mark mutual contacts",
@@ -64,6 +69,7 @@ Toggle OptionMutualContacts({
 	case Option::TurkDownloader: return OptionTurkDownloader;
 	case Option::ForwardsCount: return OptionForwardsCount;
 	case Option::PeerIds: return OptionPeerIds;
+	case Option::FindById: return OptionFindById;
 	case Option::MutualContacts: return OptionMutualContacts;
 	}
 	Unexpected("Option in Fork::Lookup.");

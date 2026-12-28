@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/qt_signal_producer.h"
 #include "boxes/about_box.h"
 #include "boxes/contacts_box.h"
+#include "boxes/find_by_id_box.h"
 #include "boxes/premium_preview_box.h"
 #include "calls/group/calls_group_common.h"
 #include "calls/calls_box_controller.h"
@@ -38,6 +39,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session_settings.h"
 #include "settings/sections/settings_advanced.h"
 #include "settings/sections/settings_calls.h"
+#include "settings/sections/settings_fork.h"
 #include "settings/sections/settings_information.h"
 #include "settings/settings_common.h"
 #include "storage/localstorage.h"
@@ -56,6 +58,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/shadow.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/delayed_activation.h"
+#include "ui/fork_options.h"
 #include "ui/new_badges.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
@@ -378,9 +381,20 @@ MainMenu::MainMenu(
 			st::mainMenuVersionLabel)
 		: nullptr;
 	if (fork) {
-		fork->setMarkedText(tr::link(
+		auto text = tr::link(
 			Core::ForkRepositoryName(),
-			Core::ForkRepositoryUrl()));
+			Core::ForkRepositoryUrl());
+		// Local builds have no build number.
+		if (Core::CanaryBuildCounter > 0) {
+			text.append(QChar(' '))
+				.append(QChar(8211))
+				.append(QChar(' '))
+				.append(tr::lng_menu_fork_build(
+					tr::now,
+					lt_number,
+					QString::number(Core::CanaryBuildCounter)));
+		}
+		fork->setMarkedText(text);
 		fork->setLinksTrusted();
 	}
 
@@ -755,6 +769,14 @@ void MainMenu::setupMenu() {
 		)->setClickedCallback([=] {
 			::Calls::ShowCallsBox(controller);
 		});
+		if (Fork::Enabled(Fork::Option::FindById)) {
+			addAction(
+				tr::lng_find_by_id(),
+				{ &st::menuIconSearch }
+			)->setClickedCallback([=] {
+				controller->show(Box(FindByIdBox, controller));
+			});
+		}
 		addAction(
 			tr::lng_saved_messages(),
 			{ &st::menuIconSavedMessages }
@@ -833,6 +855,12 @@ void MainMenu::setupMenu() {
 		{ &st::menuIconSettings }
 	)->setClickedCallback([=] {
 		controller->showSettings();
+	});
+	addAction(
+		tr::lng_settings_fork(),
+		{ &st::menuIconCustomize }
+	)->setClickedCallback([=] {
+		controller->showSettings(ForkId());
 	});
 
 	_nightThemeToggle = addAction(

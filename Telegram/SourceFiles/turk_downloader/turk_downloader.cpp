@@ -51,6 +51,8 @@ namespace TurkDownloader {
 namespace {
 
 constexpr auto kCheckInterval = crl::time(200);
+constexpr auto kMaxRetries = 5;
+constexpr auto kFirstRetryDelay = 2 * crl::time(1000);
 
 enum class EntryState {
 	Waiting,
@@ -70,7 +72,30 @@ struct Entry {
 	int64 size = 0;
 	int64 ready = 0;
 	EntryState state = EntryState::Waiting;
+	QString replacedPath;
+	crl::time retryAt = 0;
+	int retries = 0;
+	int version = 0;
 };
+
+[[nodiscard]] bool SavingAllowed(not_null<const HistoryItem*> item) {
+	const auto media = item->media();
+	if (!media
+		|| media->webpage()
+		|| !item->isRegular()
+		|| item->isService()
+		|| item->isSponsored()
+		|| item->forbidsSaving()
+		|| media->ttlSeconds()
+		|| !item->history()->peer->allowsForwarding()
+		|| !item->computeUnavailableReason().isEmpty()) {
+		return false;
+	} else if (const auto photo = media->photo()) {
+		return !photo->isNull();
+	}
+	const auto document = media->document();
+	return document && !document->isNull() && !document->forbidsFileSave();
+}
 
 [[nodiscard]] QString DatedName(
 		const QString &prefix,
@@ -118,9 +143,26 @@ struct Entry {
 	return result;
 }
 
+void FillMedia(
+		Entry &entry,
+		not_null<HistoryItem*> item,
+		base::flat_set<QString> &used) {
+	const auto photo = item->media()->photo();
+	const auto document = photo ? nullptr : item->media()->document();
+	entry.photo = photo;
+	entry.document = document;
+	entry.name = UniqueName(used, photo
+		? DatedName(u"photo"_q, item->date(), u".jpg"_q)
+		: DocumentName(document, item->date()));
+	entry.size = photo
+		? int64(photo->imageByteSize(Data::PhotoSize::Large))
+		: document->size;
+}
+
 [[nodiscard]] std::vector<Entry> CollectEntries(
 		not_null<Main::Session*> session,
-		const MessageIdsList &ids) {
+		const MessageIdsList &ids,
+		base::flat_set<QString> &used) {
 	auto items = HistoryItemsList();
 	for (const auto &id : ids) {
 		const auto item = session->data().message(id);
@@ -133,7 +175,6 @@ struct Entry {
 	});
 
 	auto result = std::vector<Entry>();
-	auto used = base::flat_set<QString>();
 	for (const auto &item : items) {
 		const auto photo = item->media()->photo();
 		const auto document = photo ? nullptr : item->media()->document();
@@ -143,18 +184,10 @@ struct Entry {
 		if (already) {
 			continue;
 		}
-		result.push_back({
-			.itemId = item->fullId(),
-			.document = document,
-			.photo = photo,
-			.name = UniqueName(used, photo
-				? DatedName(u"photo"_q, item->date(), u".jpg"_q)
-				: DocumentName(document, item->date())),
-			.date = item->date(),
-			.size = (photo
-				? int64(photo->imageByteSize(Data::PhotoSize::Large))
-				: document->size),
-		});
+		auto &entry = result.emplace_back();
+		entry.itemId = item->fullId();
+		entry.date = item->date();
+		FillMedia(entry, item, used);
 	}
 	return result;
 }
@@ -189,6 +222,7 @@ public:
 	Batch(
 		not_null<Main::Session*> session,
 		std::vector<Entry> entries,
+		base::flat_set<QString> usedNames,
 		const QString &folder);
 
 	void start();
@@ -212,10 +246,12 @@ public:
 private:
 	void check();
 	void check(Entry &entry);
+	void restart(Entry &entry, not_null<HistoryItem*> item);
 	void checkPhoto(Entry &entry);
 	void checkDocument(Entry &entry);
 	void copyFrom(Entry &entry, const QString &path);
-	void finish(Entry &entry, bool success);
+	void done(Entry &entry);
+	void failed(Entry &entry, bool cancelled = false);
 	[[nodiscard]] QString path(const Entry &entry) const {
 		return _folder + entry.name;
 	}
@@ -223,6 +259,7 @@ private:
 	const not_null<Main::Session*> _session;
 	const QString _folder;
 	std::vector<Entry> _entries;
+	base::flat_set<QString> _usedNames;
 	base::Timer _timer;
 	rpl::event_stream<> _updates;
 	rpl::variable<bool> _finished = false;
@@ -233,10 +270,12 @@ private:
 Batch::Batch(
 	not_null<Main::Session*> session,
 	std::vector<Entry> entries,
+	base::flat_set<QString> usedNames,
 	const QString &folder)
 : _session(session)
 , _folder(folder)
 , _entries(std::move(entries))
+, _usedNames(std::move(usedNames))
 , _timer([=] { check(); }) {
 }
 
@@ -294,7 +333,22 @@ void Batch::check() {
 }
 
 void Batch::check(Entry &entry) {
-	if (entry.state != EntryState::Waiting
+	const auto item = _session->data().message(entry.itemId);
+	if (item && item->isEditingMedia()) {
+		return;
+	} else if (item && SavingAllowed(item)) {
+		const auto photo = item->media()->photo();
+		const auto document = photo ? nullptr : item->media()->document();
+		if (entry.photo != photo || entry.document != document) {
+			restart(entry, item);
+		}
+	} else if (entry.state == EntryState::Waiting) {
+		entry.state = EntryState::Failed;
+		return;
+	}
+	if (entry.state == EntryState::Waiting && crl::now() < entry.retryAt) {
+		return;
+	} else if (entry.state != EntryState::Waiting
 		&& entry.state != EntryState::Loading) {
 		return;
 	} else if (entry.photo) {
@@ -302,6 +356,19 @@ void Batch::check(Entry &entry) {
 	} else {
 		checkDocument(entry);
 	}
+}
+
+void Batch::restart(Entry &entry, not_null<HistoryItem*> item) {
+	if (entry.state == EntryState::Done) {
+		entry.replacedPath = path(entry);
+	}
+	FillMedia(entry, item, _usedNames);
+	entry.photoMedia = nullptr;
+	entry.ready = 0;
+	entry.state = EntryState::Waiting;
+	entry.retryAt = 0;
+	entry.retries = 0;
+	++entry.version;
 }
 
 void Batch::checkPhoto(Entry &entry) {
@@ -313,11 +380,16 @@ void Batch::checkPhoto(Entry &entry) {
 		entry.photoMedia->wanted(Data::PhotoSize::Large, entry.itemId);
 	}
 	if (entry.photoMedia->loaded()) {
-		finish(entry, entry.photoMedia->saveToFile(path(entry)));
+		if (entry.photoMedia->saveToFile(path(entry))) {
+			done(entry);
+		} else {
+			failed(entry);
+		}
 	} else if (photo->loading()) {
 		entry.ready = photo->loadOffset();
 	} else {
-		finish(entry, false);
+		failed(entry, photo->cancelled()
+			&& !photo->failed(Data::PhotoSize::Large));
 	}
 }
 
@@ -327,7 +399,7 @@ void Batch::checkDocument(Entry &entry) {
 	const auto existing = document->filepath(true);
 	if (!existing.isEmpty()) {
 		if (existing == target) {
-			finish(entry, true);
+			done(entry);
 		} else {
 			copyFrom(entry, existing);
 		}
@@ -340,7 +412,8 @@ void Batch::checkDocument(Entry &entry) {
 		if (document->loading()) {
 			entry.ready = document->loadOffset();
 		} else {
-			finish(entry, false);
+			failed(entry, document->cancelled()
+				&& document->status != FileDownloadFailed);
 		}
 		return;
 	}
@@ -359,6 +432,7 @@ void Batch::checkDocument(Entry &entry) {
 void Batch::copyFrom(Entry &entry, const QString &path) {
 	entry.state = EntryState::Copying;
 	const auto index = int(&entry - _entries.data());
+	const auto version = entry.version;
 	const auto target = this->path(entry);
 	const auto weak = weak_from_this();
 	crl::async([=] {
@@ -367,19 +441,30 @@ void Batch::copyFrom(Entry &entry, const QString &path) {
 			Platform::File::PostprocessDownloaded(target);
 		}
 		crl::on_main([=] {
-			if (const auto strong = weak.lock()) {
-				strong->finish(strong->_entries[index], success);
+			const auto strong = weak.lock();
+			if (!strong) {
+				return;
+			}
+			auto &entry = strong->_entries[index];
+			if (entry.version != version) {
+				QFile::remove(target);
+			} else if (success) {
+				strong->done(entry);
+			} else {
+				strong->failed(entry);
 			}
 		});
 	});
 }
 
-void Batch::finish(Entry &entry, bool success) {
-	entry.state = success ? EntryState::Done : EntryState::Failed;
+void Batch::done(Entry &entry) {
+	entry.state = EntryState::Done;
 	entry.photoMedia = nullptr;
-	if (!success) {
-		QFile::remove(path(entry));
-	} else if (entry.photo && entry.date > 0) {
+	if (const auto replaced = base::take(entry.replacedPath)
+		; !replaced.isEmpty()) {
+		QFile::remove(replaced);
+	}
+	if (entry.photo && entry.date > 0) {
 		auto file = QFile(path(entry));
 		if (file.open(QIODevice::Append)) {
 			file.setFileTime(
@@ -387,6 +472,24 @@ void Batch::finish(Entry &entry, bool success) {
 				QFileDevice::FileModificationTime);
 		}
 	}
+}
+
+void Batch::failed(Entry &entry, bool cancelled) {
+	entry.photoMedia = nullptr;
+	entry.ready = 0;
+	QFile::remove(path(entry));
+
+	const auto item = _session->data().message(entry.itemId);
+	if (cancelled
+		|| !item
+		|| !SavingAllowed(item)
+		|| entry.retries == kMaxRetries) {
+		entry.state = EntryState::Failed;
+		return;
+	}
+	entry.state = EntryState::Waiting;
+	entry.retryAt = crl::now() + (kFirstRetryDelay << entry.retries);
+	++entry.retries;
 }
 
 [[nodiscard]] QString StatusText(const Entry &entry) {
@@ -582,7 +685,8 @@ void StartInFolder(
 		not_null<Window::SessionController*> controller,
 		const MessageIdsList &ids,
 		const QString &basePath) {
-	auto entries = CollectEntries(&controller->session(), ids);
+	auto usedNames = base::flat_set<QString>();
+	auto entries = CollectEntries(&controller->session(), ids, usedNames);
 	if (entries.empty()) {
 		return;
 	}
@@ -594,6 +698,7 @@ void StartInFolder(
 	const auto batch = std::make_shared<Batch>(
 		&controller->session(),
 		std::move(entries),
+		std::move(usedNames),
 		folder);
 	const auto box = controller->show(
 		Box(DownloaderBox, controller, batch));
@@ -620,25 +725,8 @@ void StartInFolder(
 } // namespace
 
 bool CanDownload(not_null<const HistoryItem*> item) {
-	if (!Fork::Enabled(Fork::Option::TurkDownloader)) {
-		return false;
-	}
-	const auto media = item->media();
-	if (!media
-		|| media->webpage()
-		|| !item->isRegular()
-		|| item->isService()
-		|| item->isSponsored()
-		|| item->forbidsSaving()
-		|| media->ttlSeconds()
-		|| !item->history()->peer->allowsForwarding()
-		|| !item->computeUnavailableReason().isEmpty()) {
-		return false;
-	} else if (const auto photo = media->photo()) {
-		return !photo->isNull();
-	}
-	const auto document = media->document();
-	return document && !document->isNull() && !document->forbidsFileSave();
+	return Fork::Enabled(Fork::Option::TurkDownloader)
+		&& SavingAllowed(item);
 }
 
 void Start(
