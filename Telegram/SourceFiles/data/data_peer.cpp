@@ -47,6 +47,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/storage_shared_media.h"
 #include "ui/chat/chat_style.h"
 #include "ui/empty_userpic.h"
+#include "ui/fork_options.h"
 #include "ui/ui_utility.h"
 #include "ui/unread_badge.h"
 #include "window/main_window.h" // Window::LogoNoMargin.
@@ -1412,7 +1413,8 @@ const QString &PeerData::topBarNameText() const {
 	if (const auto to = migrateTo()) {
 		return to->topBarNameText();
 	} else if (const auto user = asUser()) {
-		if (!user->nameOrPhone.isEmpty()) {
+		if (!user->nameOrPhone.isEmpty()
+			&& !Fork::Enabled(Fork::Option::HidePhones)) {
 			return user->nameOrPhone;
 		}
 	}

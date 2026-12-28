@@ -24,7 +24,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/call_delayed.h"
 #include "base/unixtime.h"
 #include "boxes/delete_messages_box.h"
-#include "boxes/message_details_box.h"
 #include "boxes/message_shot_box.h"
 #include "boxes/moderate_messages_box.h"
 #include "boxes/pin_messages_box.h"
@@ -83,6 +82,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_download_files.h"
 #include "menu/menu_item_rate_transcribe.h"
 #include "menu/menu_item_rate_transcribe_session.h"
+#include "menu/menu_message_details.h"
 #include "menu/menu_send.h"
 #include "menu/menu_timecode_action.h"
 #include "settings/sections/settings_premium.h"
@@ -101,7 +101,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
 #include "ui/widgets/fields/input_field.h"
-#include "ui/widgets/ios_popup_menu.h"
+#include "turk_downloader/turk_downloader.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/menu/menu_common.h"
@@ -112,6 +112,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/delayed_activation.h"
 #include "ui/dynamic_image.h"
 #include "ui/dynamic_thumbnails.h"
+#include "ui/fork_options.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
 #include "ui/ui_utility.h"
@@ -470,7 +471,7 @@ void AddDocumentActions(
 	const auto sending = item && item->isSending();
 	if (!sending && document->sticker() && !document->sticker()->set) {
 		Api::AddAddToOwnedSetAction(
-			Ui::CreateIosAddActionCallback(menu),
+			Ui::Menu::CreateAddActionCallback(menu),
 			controller->uiShow(),
 			document);
 	}
@@ -1098,8 +1099,7 @@ bool AddDeleteSelectedAction(
 		return false;
 	}
 
-	const auto text = tr::lng_context_delete_selected(tr::now);
-	Ui::AddDeleteMenuAction(menu, text, [=] {
+	menu->addAction(tr::lng_context_delete_selected(tr::now), [=] {
 		const auto clear = crl::guard(list, [=] { list->cancelSelection(); });
 		if (ranges::all_of(request.selectedItems, &SelectedItem::ephemeral)) {
 			const auto owner = &request.navigation->session().data();
@@ -1122,7 +1122,7 @@ bool AddDeleteSelectedAction(
 			std::move(items));
 		box->setDeleteConfirmedCallback(clear);
 		request.navigation->parentController()->show(std::move(box));
-	});
+	}, &st::menuIconDelete);
 	return true;
 }
 
@@ -1303,7 +1303,6 @@ bool AddClearSelectionAction(
 	if (!request.overSelection || request.selectedItems.empty()) {
 		return false;
 	}
-	Ui::AddIosMenuGap(menu);
 	menu->addAction(tr::lng_context_clear_selection(tr::now), [=] {
 		list->cancelSelection();
 	}, &st::menuIconSelect);
@@ -1327,7 +1326,6 @@ bool AddSelectMessageAction(
 	const auto owner = &item->history()->owner();
 	const auto itemId = item->fullId();
 	const auto asGroup = (request.pointState != PointState::GroupPart);
-	Ui::AddIosMenuGap(menu);
 	menu->addAction(tr::lng_context_select_msg(tr::now), [=] {
 		if (const auto item = owner->message(itemId)) {
 			if (asGroup) {
@@ -1416,6 +1414,11 @@ void AddMessageActions(
 			) | ranges::views::transform(
 				&SelectedItem::msgId
 			) | ranges::to_vector);
+		TurkDownloader::AddMenuAction(
+			menu,
+			list->controller(),
+			list->getSelectedIds(),
+			crl::guard(list, [=] { list->cancelSelection(); }));
 	}
 	AddDeleteAction(menu, request, list);
 	AddDownloadFilesAction(menu, request, list);
@@ -1994,7 +1997,7 @@ void FillContextMenuItems(
 				Window::AddSendMoneyAction(
 					list->controller(),
 					user,
-					Ui::CreateIosAddActionCallback(result.get()));
+					Ui::Menu::CreateAddActionCallback(result));
 			}
 		}
 		if (const auto document = media ? media->getDocument() : nullptr) {
@@ -2087,8 +2090,9 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 		: QByteArray();
 	const auto hasPollOption = !pollOption.isEmpty() && item;
 
-	auto result = base::unique_qptr<Ui::PopupMenu>(
-		base::make_unique_q<Ui::IosPopupMenu>(list));
+	auto result = base::make_unique_q<Ui::PopupMenu>(
+		list,
+		st::popupMenuWithIcons);
 
 	// Build the full message menu.
 	FillContextMenuItems(result, list, request, hasPollOption);
@@ -3126,7 +3130,8 @@ void AddMessageInfoActions(
 	const auto itemId = item->fullId();
 	const auto history = item->history();
 	const auto from = item->from();
-	if ((history->peer->isChat() || history->peer->isMegagroup())
+	if (Fork::Enabled(Fork::Option::MessagesFrom)
+		&& (history->peer->isChat() || history->peer->isMegagroup())
 		&& from != history->peer) {
 		const auto text = tr::lng_context_messages_from(
 			tr::now,
@@ -3137,12 +3142,14 @@ void AddMessageInfoActions(
 			controller->searchInChat(history, from);
 		}, &st::menuIconSearch);
 	}
+	TurkDownloader::AddMenuAction(
+		menu,
+		controller,
+		history->owner().itemOrItsGroup(item));
 	AddMessageShotAction(menu, controller, { itemId });
-	menu->addAction(tr::lng_context_message_details(tr::now), [=] {
-		if (const auto item = history->owner().message(itemId)) {
-			controller->show(Box(MessageDetailsBox, item));
-		}
-	}, &st::menuIconInfo);
+	if (Fork::Enabled(Fork::Option::MessageDetails)) {
+		::Menu::AddMessageDetailsAction(menu, item, controller);
+	}
 }
 
 void AddSelectRestrictionAction(

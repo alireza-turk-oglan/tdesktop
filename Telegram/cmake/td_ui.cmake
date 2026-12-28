@@ -84,6 +84,7 @@ set(style_files
     settings/sections/settings_premium.style
     ui/controls/filter_link_header.style
     media/view/media_view.style
+    turk_downloader/turk_downloader.style
     overview/overview.style
     wallet/wallet.style
     tgw/tgw.style
@@ -748,8 +749,6 @@ PRIVATE
     ui/widgets/marquee_label.h
     ui/widgets/middle_click_autoscroll.cpp
     ui/widgets/middle_click_autoscroll.h
-    ui/widgets/ios_popup_menu.cpp
-    ui/widgets/ios_popup_menu.h
     ui/widgets/multi_select.cpp
     ui/widgets/multi_select.h
     ui/widgets/passcode_strength_meter.cpp
@@ -774,6 +773,8 @@ PRIVATE
     ui/color_int_conversion.h
     ui/empty_userpic.cpp
     ui/empty_userpic.h
+    ui/fork_options.cpp
+    ui/fork_options.h
     ui/grouped_layout.cpp
     ui/grouped_layout.h
     ui/grouped_layout_geometry.cpp

@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/wrap/slide_wrap.h"
 #include "ui/wrap/vertical_layout.h"
 #include "ui/wrap/wrap.h"
+#include "ui/fork_options.h"
 #include "ui/painter.h"
 
 #include "styles/style_boxes.h"
@@ -805,7 +806,7 @@ void PeerShortInfoBox::prepareRows() {
 		tr::lng_context_copy_link(tr::now));
 	addInfoOneLine(
 		tr::lng_info_mobile_label(),
-		phoneValue() | rpl::map(tr::marked),
+		phoneValue() | rpl::map(Fork::PhoneWithSpoiler),
 		tr::lng_profile_copy_phone(tr::now));
 	auto label = _fields.current().isBio
 		? tr::lng_info_bio_label()

@@ -258,6 +258,10 @@ This atlas divides Telegram Desktop's sources into named areas, ordered from fou
 - Paths: `SourceFiles/menu/`, `SourceFiles/window/window_peer_menu*`, `SourceFiles/history/view/history_view_schedule_box*`, `SourceFiles/boxes/delete_messages_box*`, `SourceFiles/boxes/moderate_messages_box*`, `SourceFiles/boxes/report_messages_box*`, `SourceFiles/boxes/pin_messages_box*`, `SourceFiles/boxes/about_sponsored_box*`
 - The peer and chat-entry menus with their handlers, send options and scheduling, mute, auto-delete, mark as read, sponsored and per-message menu items, and the delete, moderate, report and pin confirmations. It must not own generic menu widgets.
 
+### turk-downloader — batch downloads of messages media
+- Paths: `SourceFiles/turk_downloader/`
+- The fork's TurkDownloader: checking which messages it may save, downloading their media to one new folder and the box that sends the folder as a ZIP. Other areas only call `TurkDownloader::` functions from `turk_downloader.h`; it must not own the menus and bars that show its button, nor writing the archive (`storage/transfer`).
+
 ### sending — preparing outgoing content
 - Paths: `SourceFiles/boxes/send_files_box*`, `SourceFiles/boxes/send_gif_with_caption_box*`, `SourceFiles/boxes/edit_caption_box*`, `SourceFiles/boxes/message_video_edit*`, `SourceFiles/boxes/music_attach_box*`, `SourceFiles/boxes/share_box*`, `SourceFiles/ui/chat/attach/`
 - The send-files box with album, spoiler and caption options and the prepared-file model with its previews, GIF with caption, the music picker, editing a sent caption or media, and the share and forward box. It must not own the send pipeline.

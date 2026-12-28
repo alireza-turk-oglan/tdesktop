@@ -13,7 +13,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/ripple_animation.h"
 #include "ui/image/image_prepare.h"
 #include "ui/text/text_custom_emoji.h"
-#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/popup_menu.h"
 #include "ui/emoji_config.h"
@@ -85,26 +84,6 @@ constexpr auto kPreloaderAlpha = 0.2;
 
 using Text::CustomEmojiFactory;
 
-[[nodiscard]] QMargins MirrorIfIconsOnRight(
-		const QMargins &padding,
-		const style::Menu &st) {
-	return MenuIconsOnRight(st)
-		? QMargins(
-			padding.right(),
-			padding.top(),
-			padding.left(),
-			padding.bottom())
-		: padding;
-}
-
-[[nodiscard]] QMargins WhoReadPadding(const style::Menu &st) {
-	return MirrorIfIconsOnRight(st::defaultWhoRead.itemPadding, st);
-}
-
-[[nodiscard]] QMargins WhenReadPadding(const style::Menu &st) {
-	return MirrorIfIconsOnRight(st::whenReadPadding, st);
-}
-
 class Action final : public Menu::ItemBase {
 public:
 	Action(
@@ -131,7 +110,6 @@ private:
 	void refreshText();
 	void refreshDimensions();
 	void populateSubmenu();
-	[[nodiscard]] QPoint iconPosition(const style::icon &icon) const;
 
 	const not_null<PopupMenu*> _parentMenu;
 	const Fn<void(WhoReadParticipant)> _participantChosen;
@@ -483,7 +461,7 @@ void Action::paint(QPainter &p) {
 		const auto ratio = style::DevicePixelRatio();
 		const auto size = Emoji::GetSizeNormal() / ratio;
 		const auto adjusted = Text::AdjustCustomEmojiSize(size);
-		const auto x = iconPosition(st::whoReadChecks).x()
+		const auto x = st::defaultWhoRead.iconPosition.x()
 			+ (st::whoReadChecks.width() - adjusted) / 2;
 		const auto y = (_height - adjusted) / 2;
 		const auto inactive = !window()->isActiveWindow();
@@ -511,34 +489,26 @@ void Action::paint(QPainter &p) {
 				: selected
 				? st::whoReadPlayedOver
 				: st::whoReadPlayed);
-		icon.paint(p, iconPosition(icon), width());
+		icon.paint(p, st::defaultWhoRead.iconPosition, width());
 	}
 	p.setPen(!enabled
 		? _st.itemFgDisabled
 		: selected
 		? _st.itemFgOver
 		: _st.itemFg);
-	const auto padding = WhoReadPadding(_st);
 	_text.drawLeftElided(
 		p,
-		padding.left(),
+		st::defaultWhoRead.itemPadding.left(),
 		st::defaultWhoRead.itemPadding.top(),
 		_textWidth,
 		width());
 	if (_appeared) {
 		_userpics->paint(
 			p,
-			width() - padding.right(),
+			width() - st::defaultWhoRead.itemPadding.right(),
 			(height() - st::defaultWhoRead.userpics.size) / 2,
 			st::defaultWhoRead.userpics.size);
 	}
-}
-
-QPoint Action::iconPosition(const style::icon &icon) const {
-	const auto position = st::defaultWhoRead.iconPosition;
-	return MenuIconsOnRight(_st)
-		? QPoint(width() - position.x() - icon.width(), position.y())
-		: position;
 }
 
 void Action::refreshText() {
@@ -589,7 +559,7 @@ void Action::refreshDimensions() {
 		return;
 	}
 	const auto textWidth = _text.maxWidth();
-	const auto padding = WhoReadPadding(_st);
+	const auto &padding = st::defaultWhoRead.itemPadding;
 
 	const auto goodWidth = padding.left()
 		+ textWidth
@@ -723,15 +693,11 @@ void WhenAction::paint(QPainter &p) {
 		: selected
 		? st::whoReadChecksOver
 		: st::whoReadChecks;
-	const auto onRight = MenuIconsOnRight(_st);
-	const auto iconLeft = onRight
-		? (width() - st::iosMenuIconRight - icon.width())
-		: st::whenReadIconPosition.x();
-	icon.paint(p, iconLeft, st::whenReadIconPosition.y(), width());
+	icon.paint(p, st::whenReadIconPosition, width());
 	p.setPen(loading ? _st.itemFgDisabled : _st.itemFg);
 	_text.drawLeftElided(
 		p,
-		WhenReadPadding(_st).left(),
+		st::whenReadPadding.left(),
 		st::whenReadPadding.top(),
 		_textWidth,
 		width());
@@ -783,7 +749,7 @@ void WhenAction::refreshDimensions() {
 	}
 	const auto textWidth = _text.maxWidth();
 	const auto showWidth = _show.isEmpty() ? 0 : _show.maxWidth();
-	const auto padding = WhenReadPadding(_st);
+	const auto &padding = st::whenReadPadding;
 
 	const auto goodWidth = padding.left()
 		+ textWidth

@@ -61,6 +61,7 @@ public:
 		int canDeleteCount = 0;
 		int canForwardCount = 0;
 		int canSendNowCount = 0;
+		Fn<void()> turkDownload;
 	};
 	using ActiveChat = Dialogs::EntryState;
 	using Section = ActiveChat::Section;
@@ -229,6 +230,8 @@ private:
 	bool _canDelete = false;
 	bool _canForward = false;
 	bool _canSendNow = false;
+	Fn<void()> _turkDownloadCallback;
+	bool _turkDownloadShown = false;
 	bool _searchMode = false;
 
 	Ui::Animations::Simple _selectedShown;
@@ -236,6 +239,8 @@ private:
 
 	object_ptr<Ui::RoundButton> _clear;
 	object_ptr<Ui::RoundButton> _forward, _sendNow, _delete;
+	object_ptr<Ui::RoundButton> _turkDownload;
+	object_ptr<Ui::IconButton> _turkDownloadNarrow;
 	object_ptr<Ui::InputField> _searchField = { nullptr };
 	object_ptr<Ui::FadeWrapScaled<Ui::IconButton>> _chooseFromUser
 		= { nullptr };

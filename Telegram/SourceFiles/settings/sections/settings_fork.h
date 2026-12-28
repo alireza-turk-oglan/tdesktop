@@ -7,10 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
-#include "ui/layers/generic_box.h"
+#include "settings/settings_type.h"
 
-class HistoryItem;
+namespace Settings {
 
-void MessageDetailsBox(
-	not_null<Ui::GenericBox*> box,
-	not_null<HistoryItem*> item);
+[[nodiscard]] Type ForkId();
+
+} // namespace Settings

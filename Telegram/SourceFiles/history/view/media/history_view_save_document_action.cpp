@@ -20,7 +20,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item.h"
 #include "lang/lang_keys.h"
 #include "ui/toast/toast.h"
-#include "ui/widgets/ios_popup_menu.h"
 #include "ui/widgets/menu/menu_add_action_callback.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/menu/menu_multiline_action.h"
@@ -126,7 +125,7 @@ void AddSaveDocumentAction(
 		return;
 	}
 	AddSaveDocumentAction(
-		Ui::CreateIosAddActionCallback(menu),
+		Ui::Menu::CreateAddActionCallback(menu),
 		item,
 		document,
 		list->controller());
