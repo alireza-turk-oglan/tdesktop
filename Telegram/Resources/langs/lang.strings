@@ -5825,7 +5825,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_context_message_details" = "Message details";
 "lng_context_messages_from" = "Messages from {user}";
 "lng_context_message_shot" = "Shot";
-"lng_turk_downloader" = "TurkDownloader";
+"lng_turk_downloader" = "Tg Downloader";
 "lng_turk_downloader_progress" = "Downloaded {ready} of {total}...";
 "lng_turk_downloader_saved#one" = "{count} file was saved.";
 "lng_turk_downloader_saved#other" = "{count} files were saved.";

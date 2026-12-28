@@ -16,7 +16,7 @@ Most of these can be turned on and off in **Tg Settings** in the main menu.
 - **Mutual contacts.** A ⇄ mark in the contacts list and in the profile shows who has you in their contacts too.
 - **Persian (Jalali) calendar.** Dates in chats, the chats list, last seen and the calendar are Persian, such as `2 Dey` and `1405/10/02`. Times are shown as in Iran too. It is on by default. To turn it off, use **Persian (Jalali) calendar** in **Tg Settings** and restart the app.
 - **Shot.** Makes one picture of a message or of several selected ones, with switches for the background, dates, reactions and the badge next to the name. It isn't available where saving and copying are restricted.
-- **TurkDownloader.** Saves all the selected photos, videos, files and voice messages to one new folder, then lets you send them as one ZIP. It isn't shown for self-destructing media or where saving is restricted.
+- **Tg Downloader.** Saves all the selected photos, videos, files and voice messages to one new folder, then lets you send them as one ZIP. It isn't shown for self-destructing media or where saving is restricted.
 - **Message details.** A menu with the details of the message (sent and edited time, sender and more), its file (size, resolution, average bitrate) and its group or channel. Click any of them to copy it. **Raw JSON** shows the whole message as Telegram sends it, except where saving is restricted.
 - **Messages of one person.** In a group, right-click a message and choose **Messages from …**.
 - **Delete my messages.** Removes all your own messages from a group, after a confirmation.
