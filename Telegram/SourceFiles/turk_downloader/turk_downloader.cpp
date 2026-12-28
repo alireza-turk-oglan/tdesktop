@@ -31,6 +31,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "mainwidget.h"
 #include "platform/platform_file_utilities.h"
 #include "storage/storage_account.h"
+#include "turk_downloader/turk_downloader_page.h"
 #include "ui/layers/generic_box.h"
 #include "ui/text/format_values.h"
 #include "ui/text/text_utilities.h"
@@ -53,6 +54,7 @@ namespace {
 
 constexpr auto kCheckInterval = crl::time(200);
 constexpr auto kMaxRetries = 5;
+constexpr auto kQueueLimit = 3;
 constexpr auto kFirstRetryDelay = 2 * crl::time(1000);
 
 enum class EntryState {
@@ -254,15 +256,49 @@ void FillMedia(
 		u"Tg Downloader/"_q + DateText(today) + '/');
 }
 
+class Batch;
+
+struct Queue {
+	std::vector<std::weak_ptr<Batch>> batches;
+	rpl::event_stream<> changes;
+	rpl::event_stream<> progress;
+};
+
+[[nodiscard]] Queue &GlobalQueue() {
+	static auto result = Queue();
+	return result;
+}
+
+[[nodiscard]] bool IsActive(EntryState state) {
+	return (state == EntryState::Loading) || (state == EntryState::Copying);
+}
+
+[[nodiscard]] bool IsFinished(EntryState state) {
+	return (state == EntryState::Done) || (state == EntryState::Failed);
+}
+
 class Batch final : public std::enable_shared_from_this<Batch> {
 public:
 	Batch(
 		not_null<Main::Session*> session,
 		std::vector<Entry> entries,
 		std::unique_ptr<UsedNames> usedNames,
-		const QString &folder);
+		const QString &folder,
+		int limit = 0);
 
 	void start();
+	int append(const MessageIdsList &ids);
+	bool cancel(GlobalMsgId id);
+
+	[[nodiscard]] bool isQueueFor(
+			not_null<Main::Session*> session,
+			const QString &folder) const {
+		return _limit
+			&& !_finished.current()
+			&& (_session == session)
+			&& (_folder == folder);
+	}
+	void collectQueued(std::vector<QueuedFile> &to) const;
 
 	[[nodiscard]] const std::vector<Entry> &entries() const {
 		return _entries;
@@ -280,7 +316,7 @@ public:
 
 private:
 	void check();
-	void check(Entry &entry);
+	void check(Entry &entry, bool canStart);
 	void restart(Entry &entry, not_null<HistoryItem*> item);
 	void checkPhoto(Entry &entry);
 	void checkDocument(Entry &entry);
@@ -292,7 +328,9 @@ private:
 	}
 
 	const not_null<Main::Session*> _session;
+	const uint64 _sessionUniqueId = 0;
 	const QString _folder;
+	const int _limit = 0;
 	std::vector<Entry> _entries;
 	const std::unique_ptr<UsedNames> _usedNames;
 	base::Timer _timer;
@@ -306,9 +344,12 @@ Batch::Batch(
 	not_null<Main::Session*> session,
 	std::vector<Entry> entries,
 	std::unique_ptr<UsedNames> usedNames,
-	const QString &folder)
+	const QString &folder,
+	int limit)
 : _session(session)
+, _sessionUniqueId(session->uniqueId())
 , _folder(folder)
+, _limit(limit)
 , _entries(std::move(entries))
 , _usedNames(std::move(usedNames))
 , _timer([=] { check(); }) {
@@ -321,8 +362,74 @@ void Batch::start() {
 		strong->check();
 	}, _loading);
 
+	auto &batches = GlobalQueue().batches;
+	batches.erase(
+		ranges::remove_if(batches, &std::weak_ptr<Batch>::expired),
+		end(batches));
+	batches.push_back(weak_from_this());
+
 	_timer.callEach(kCheckInterval);
 	check();
+	GlobalQueue().changes.fire({});
+}
+
+int Batch::append(const MessageIdsList &ids) {
+	auto added = MessageIdsList();
+	for (const auto &id : ids) {
+		const auto i = ranges::find_if(_entries, [&](const Entry &entry) {
+			return (entry.itemId == id) && !IsFinished(entry.state);
+		});
+		if (i == end(_entries)) {
+			added.push_back(id);
+		}
+	}
+	auto entries = CollectEntries(_session, added, *_usedNames);
+	const auto result = int(entries.size());
+	for (auto &entry : entries) {
+		_entries.push_back(std::move(entry));
+	}
+	check();
+	GlobalQueue().changes.fire({});
+	return result;
+}
+
+bool Batch::cancel(GlobalMsgId id) {
+	if (id.sessionUniqueId != _sessionUniqueId || _finished.current()) {
+		return false;
+	}
+	const auto i = ranges::find_if(_entries, [&](const Entry &entry) {
+		return (entry.itemId == id.itemId) && !IsFinished(entry.state);
+	});
+	if (i == end(_entries)) {
+		return false;
+	} else if (i->state == EntryState::Waiting) {
+		i->state = EntryState::Failed;
+	} else if (i->state == EntryState::Loading) {
+		if (i->photo) {
+			i->photo->cancel();
+		} else {
+			i->document->cancel();
+		}
+	}
+	check();
+	GlobalQueue().changes.fire({});
+	return true;
+}
+
+void Batch::collectQueued(std::vector<QueuedFile> &to) const {
+	if (_finished.current()) {
+		return;
+	}
+	for (const auto &entry : _entries) {
+		if (!IsFinished(entry.state)) {
+			to.push_back({
+				.id = { entry.itemId, _sessionUniqueId },
+				.path = path(entry),
+				.ready = entry.ready,
+				.size = entry.size,
+			});
+		}
+	}
 }
 
 int Batch::count(EntryState state) const {
@@ -364,12 +471,26 @@ void Batch::check() {
 		return;
 	}
 	const auto strong = shared_from_this();
+	const auto finishedBefore = int(ranges::count_if(
+		_entries,
+		IsFinished,
+		&Entry::state));
+	auto active = int(ranges::count_if(_entries, IsActive, &Entry::state));
 	for (auto &entry : _entries) {
-		check(entry);
+		const auto was = IsActive(entry.state) ? 1 : 0;
+		check(entry, !_limit || active < _limit);
+		active += (IsActive(entry.state) ? 1 : 0) - was;
 	}
 	_updates.fire({});
-	const auto finished = count(EntryState::Done)
-		+ count(EntryState::Failed);
+	const auto finished = int(ranges::count_if(
+		_entries,
+		IsFinished,
+		&Entry::state));
+	if (finished != finishedBefore) {
+		GlobalQueue().changes.fire({});
+	} else {
+		GlobalQueue().progress.fire({});
+	}
 	if (finished == int(_entries.size())) {
 		_timer.cancel();
 		crl::on_main([strong] {}); // the caller can still be our timer
@@ -378,7 +499,7 @@ void Batch::check() {
 	}
 }
 
-void Batch::check(Entry &entry) {
+void Batch::check(Entry &entry, bool canStart) {
 	const auto item = _session->data().message(entry.itemId);
 	if (item && item->isEditingMedia()) {
 		return;
@@ -392,7 +513,8 @@ void Batch::check(Entry &entry) {
 		entry.state = EntryState::Failed;
 		return;
 	}
-	if (entry.state == EntryState::Waiting && crl::now() < entry.retryAt) {
+	if (entry.state == EntryState::Waiting
+		&& (!canStart || crl::now() < entry.retryAt)) {
 		return;
 	} else if (entry.state != EntryState::Waiting
 		&& entry.state != EntryState::Loading) {
@@ -747,6 +869,66 @@ void ShowFinishedToast(
 	});
 }
 
+void ShowQueuedToast(
+		not_null<Window::SessionController*> controller,
+		int count) {
+	const auto weak = base::make_weak(controller);
+	auto text = tr::marked(count
+		? tr::lng_turk_downloader_queued(tr::now, lt_count, count)
+		: tr::lng_turk_downloader_queued_already(tr::now));
+	text.append(' ').append(tr::link(
+		tr::lng_turk_downloader_open_queue(tr::now),
+		u"internal:turk_downloader_queue"_q));
+	controller->showToast({
+		.text = std::move(text),
+		.filter = [=](const auto &...) {
+			if (const auto strong = weak.get()) {
+				strong->show(Box(PageBox, strong));
+			}
+			return false;
+		},
+	});
+}
+
+void QueueInFolder(
+		not_null<Window::SessionController*> controller,
+		const MessageIdsList &ids,
+		const QString &basePath) {
+	const auto session = &controller->session();
+	const auto folder = TodayFolder(basePath);
+	for (const auto &weak : GlobalQueue().batches) {
+		const auto batch = weak.lock();
+		if (batch && batch->isQueueFor(session, folder)) {
+			ShowQueuedToast(controller, batch->append(ids));
+			return;
+		}
+	}
+	auto usedNames = std::make_unique<UsedNames>(folder);
+	auto entries = CollectEntries(session, ids, *usedNames);
+	if (entries.empty()) {
+		return;
+	}
+	if (basePath.isEmpty() || !QDir().mkpath(folder)) {
+		controller->showToast(tr::lng_turk_downloader_no_folder(tr::now));
+		return;
+	}
+	const auto count = int(entries.size());
+	const auto batch = std::make_shared<Batch>(
+		session,
+		std::move(entries),
+		std::move(usedNames),
+		folder,
+		kQueueLimit);
+	ShowQueuedToast(controller, count);
+	batch->finishedValue(
+	) | rpl::filter(
+		rpl::mappers::_1
+	) | rpl::take(1) | rpl::on_next([=, raw = batch.get()] {
+		ShowFinishedToast(controller, raw->shared_from_this());
+	}, controller->lifetime());
+	batch->start();
+}
+
 void StartInFolder(
 		not_null<Window::SessionController*> controller,
 		const MessageIdsList &ids,
@@ -795,16 +977,13 @@ bool CanDownload(not_null<const HistoryItem*> item) {
 		&& SavingAllowed(item);
 }
 
-void Start(
+namespace {
+
+void ChooseBasePath(
 		not_null<Window::SessionController*> controller,
-		const MessageIdsList &ids) {
-	if (!CanDownloadAny(&controller->session(), ids)) {
-		return;
-	} else if (!Core::App().settings().askDownloadPath()) {
-		StartInFolder(
-			controller,
-			ids,
-			DefaultBasePath(&controller->session()));
+		Fn<void(const QString &)> done) {
+	if (!Core::App().settings().askDownloadPath()) {
+		done(DefaultBasePath(&controller->session()));
 		return;
 	}
 	const auto path = Core::App().settings().downloadPath();
@@ -814,9 +993,60 @@ void Start(
 		(path == FileDialog::Tmp()) ? QString() : path,
 		crl::guard(controller, [=](const QString &result) {
 			if (!result.isEmpty()) {
-				StartInFolder(controller, ids, result);
+				done(result);
 			}
 		}));
+}
+
+} // namespace
+
+void Start(
+		not_null<Window::SessionController*> controller,
+		const MessageIdsList &ids) {
+	if (CanDownloadAny(&controller->session(), ids)) {
+		ChooseBasePath(controller, [=](const QString &path) {
+			StartInFolder(controller, ids, path);
+		});
+	}
+}
+
+void AddToQueue(
+		not_null<Window::SessionController*> controller,
+		const MessageIdsList &ids) {
+	if (CanDownloadAny(&controller->session(), ids)) {
+		ChooseBasePath(controller, [=](const QString &path) {
+			QueueInFolder(controller, ids, path);
+		});
+	}
+}
+
+std::vector<QueuedFile> QueuedFiles() {
+	auto result = std::vector<QueuedFile>();
+	for (const auto &weak : GlobalQueue().batches) {
+		if (const auto batch = weak.lock()) {
+			batch->collectQueued(result);
+		}
+	}
+	return result;
+}
+
+rpl::producer<> QueueChanges() {
+	return GlobalQueue().changes.events();
+}
+
+rpl::producer<> QueueProgress() {
+	return GlobalQueue().progress.events();
+}
+
+bool CancelQueued(GlobalMsgId id) {
+	auto result = false;
+	for (const auto &weak : base::duplicate(GlobalQueue().batches)) {
+		const auto batch = weak.lock();
+		if (batch && batch->cancel(id)) {
+			result = true;
+		}
+	}
+	return result;
 }
 
 Fn<void()> StartCallback(
@@ -839,15 +1069,21 @@ void AddMenuAction(
 		not_null<Window::SessionController*> controller,
 		MessageIdsList ids,
 		Fn<void()> started) {
-	auto callback = StartCallback(
-		controller,
-		std::move(ids),
-		std::move(started));
+	auto callback = StartCallback(controller, ids, started);
 	if (callback) {
 		menu->addAction(
 			tr::lng_turk_downloader(tr::now),
 			std::move(callback),
 			&st::menuIconDownload);
+		menu->addAction(
+			tr::lng_turk_downloader_add_to_queue(tr::now),
+			crl::guard(controller, [=] {
+				AddToQueue(controller, ids);
+				if (started) {
+					started();
+				}
+			}),
+			&st::menuIconSchedule);
 	}
 }
 

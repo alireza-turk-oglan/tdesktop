@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "menu/menu_checked_action.h"
+#include "turk_downloader/turk_downloader.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/text/format_values.h"
 #include "ui/toast/toast.h"
@@ -151,8 +152,28 @@ struct Filter {
 [[nodiscard]] std::vector<Row> CollectRows() {
 	auto &manager = Core::App().downloadManager();
 	auto result = std::vector<Row>();
+	auto queuedIds = base::flat_set<GlobalMsgId>();
+	auto order = Data::DownloadDate();
+	for (const auto &file : QueuedFiles()) {
+		const auto item = MessageByGlobalId(file.id);
+		const auto media = item ? item->media() : nullptr;
+		if (!media || !queuedIds.emplace(file.id).second) {
+			continue;
+		}
+		auto row = PrepareRow({
+			.item = item,
+			.document = media->document(),
+			.photo = media->photo(),
+		}, item->history()->peer->id, file.path);
+		row.started = ++order;
+		row.ready = file.ready;
+		row.size = file.size;
+		row.loading = true;
+		result.push_back(std::move(row));
+	}
 	for (const auto id : manager.loadingList()) {
-		if (!id->done) {
+		if (!id->done
+			&& !queuedIds.contains(id->object.item->globalId())) {
 			auto row = PrepareRow(
 				id->object,
 				id->object.item->history()->peer->id,
@@ -247,6 +268,9 @@ struct Filter {
 void CancelLoading(const std::vector<GlobalMsgId> &ids) {
 	auto &manager = Core::App().downloadManager();
 	for (const auto &id : ids) {
+		if (CancelQueued(id)) {
+			continue;
+		}
 		const auto item = MessageByGlobalId(id);
 		if (!item) {
 			continue;
@@ -328,6 +352,7 @@ List::List(
 
 	auto &manager = Core::App().downloadManager();
 	rpl::merge(
+		QueueChanges(),
 		manager.loadingListChanges(),
 		manager.loadedAdded() | rpl::to_empty,
 		manager.loadedRemoved() | rpl::to_empty,
@@ -338,7 +363,10 @@ List::List(
 		}
 	}, lifetime());
 
-	manager.loadingProgressValue() | rpl::on_next([=] {
+	rpl::merge(
+		QueueProgress(),
+		manager.loadingProgressValue() | rpl::to_empty
+	) | rpl::on_next([=] {
 		refreshProgress();
 	}, lifetime());
 
@@ -365,21 +393,29 @@ void List::refreshShown() {
 	_pressed = -1;
 	setOver(-1, false);
 	resizeToWidth(width());
+	if (underMouse()) {
+		updateOver(mapFromGlobal(QCursor::pos()));
+	}
 	update();
 	_refreshed.fire({});
 }
 
 void List::refreshProgress() {
+	auto progress = base::flat_map<GlobalMsgId, std::pair<int64, int64>>();
+	for (const auto &file : QueuedFiles()) {
+		progress.emplace(file.id, std::pair(file.ready, file.size));
+	}
 	for (const auto id : Core::App().downloadManager().loadingList()) {
-		const auto globalId = id->object.item->globalId();
-		for (auto &row : _rows) {
-			if (!row.loading) {
-				break;
-			} else if (row.id == globalId) {
-				row.ready = id->ready;
-				row.size = id->total;
-				break;
-			}
+		progress.emplace(
+			id->object.item->globalId(),
+			std::pair(id->ready, id->total));
+	}
+	for (auto &row : _rows) {
+		if (!row.loading) {
+			break;
+		} else if (const auto i = progress.find(row.id); i != end(progress)) {
+			row.ready = i->second.first;
+			row.size = i->second.second;
 		}
 	}
 	update();
@@ -432,7 +468,9 @@ void List::paintEvent(QPaintEvent *e) {
 		p.drawText(
 			rect(),
 			style::al_center,
-			tr::lng_turk_downloader_empty(tr::now));
+			(_filter.tab == Tab::Queue
+				? tr::lng_turk_downloader_empty_queue
+				: tr::lng_turk_downloader_empty)(tr::now));
 		return;
 	}
 	const auto height = st::turkDownloaderPageRow;

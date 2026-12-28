@@ -5854,6 +5854,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_turk_downloader_channels" = "Channels";
 "lng_turk_downloader_bots" = "Bots";
 "lng_turk_downloader_empty" = "No files here.";
+"lng_turk_downloader_empty_queue" = "Right-click a message and choose Add to Download Queue.";
+"lng_turk_downloader_add_to_queue" = "Add to Download Queue";
+"lng_turk_downloader_queued#one" = "{count} file was added to the queue.";
+"lng_turk_downloader_queued#other" = "{count} files were added to the queue.";
+"lng_turk_downloader_queued_already" = "It's already in the queue.";
+"lng_turk_downloader_open_queue" = "Open";
 "lng_turk_downloader_missing" = "This file is no longer on the disk.";
 "lng_turk_downloader_cancel_all" = "Cancel shown";
 "lng_turk_downloader_delete_all" = "Delete shown files";

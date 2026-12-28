@@ -2594,6 +2594,13 @@ void OverlayWidget::fillContextMenuActions(
 				TurkDownloader::Start(window, { id });
 			}
 		}, &st::mediaMenuIconDownload);
+		addAction(tr::lng_turk_downloader_add_to_queue(tr::now), [=] {
+			const auto window = findWindow();
+			const auto id = _message ? _message->fullId() : FullMsgId();
+			if (window && id) {
+				TurkDownloader::AddToQueue(window, { id });
+			}
+		}, &st::mediaMenuIconDownload);
 	}
 
 	if (const auto overviewType = computeOverviewType()) {
