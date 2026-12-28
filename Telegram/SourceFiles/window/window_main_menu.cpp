@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/qt_signal_producer.h"
 #include "boxes/about_box.h"
 #include "boxes/contacts_box.h"
+#include "boxes/find_by_id_box.h"
 #include "boxes/premium_preview_box.h"
 #include "calls/group/calls_group_common.h"
 #include "calls/calls_box_controller.h"
@@ -56,6 +57,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/shadow.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/delayed_activation.h"
+#include "ui/fork_options.h"
 #include "ui/new_badges.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
@@ -755,6 +757,14 @@ void MainMenu::setupMenu() {
 		)->setClickedCallback([=] {
 			::Calls::ShowCallsBox(controller);
 		});
+		if (Fork::Enabled(Fork::Option::FindById)) {
+			addAction(
+				tr::lng_find_by_id(),
+				{ &st::menuIconSearch }
+			)->setClickedCallback([=] {
+				controller->show(Box(FindByIdBox, controller));
+			});
+		}
 		addAction(
 			tr::lng_saved_messages(),
 			{ &st::menuIconSavedMessages }

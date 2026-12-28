@@ -40,8 +40,9 @@ constexpr auto kMaxPhoneLength = 15;
 	return text;
 }
 
-// Digits with the country code or an empty string if it is not a phone.
-[[nodiscard]] QString PhoneFromQuery(
+} // namespace
+
+QString PhoneFromQuery(
 		const QString &query,
 		const QString &selfPhone) {
 	static const auto kSeparators = QRegularExpression(u"[\\s\\-()]"_q);
@@ -65,12 +66,11 @@ constexpr auto kMaxPhoneLength = 15;
 		: QString();
 }
 
-// Accepts plain ids and the ones from the Bot API: -123 and -100123.
-[[nodiscard]] std::vector<PeerId> PeerIdsFromQuery(const QString &query) {
+std::vector<PeerId> PeerIdsFromQuery(const QString &query) {
 	const auto text = WesternDigits(query.trimmed());
 	const auto negative = text.startsWith('-');
 	const auto digits = negative ? text.mid(1) : text;
-	if (!OnlyDigits(digits)) {
+	if (!OnlyDigits(digits) || digits.startsWith('0')) {
 		return {};
 	}
 	const auto parse = [](const QString &digits) {
@@ -93,8 +93,6 @@ constexpr auto kMaxPhoneLength = 15;
 	}
 	return result;
 }
-
-} // namespace
 
 PeerSearch::PeerSearch(not_null<Main::Session*> session, Type type)
 : _session(session)

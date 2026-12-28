@@ -20,7 +20,7 @@ Most of these can be turned on and off in **Settings > Extra features**.
 - **Message details.** A menu with the details of the message (sent and edited time, sender and more), its file (size, resolution, average bitrate) and its group or channel. Click any of them to copy it.
 - **Messages of one person.** In a group, right-click a message and choose **Messages from …**.
 - **Delete my messages.** Removes all your own messages from a group, after a confirmation.
-- **Search by ID or phone.** The chats search finds people, groups and channels that the app already knows by their numeric ID, and people by phone number if their privacy settings allow it.
+- **Search by ID or phone.** The chats search finds people, groups and channels that the app already knows by their numeric ID, and people by phone number if their privacy settings allow it. **Find by ID** in the main menu does the same and says why nothing was found.
 - **Blur phone numbers.** Covers your own number and the numbers of other people in settings, profiles and contact cards with the Telegram spoiler effect. Click a covered number in a profile to see it. It is off by default.
 - **Accounts list in Info.** The list in **Settings > Info** can be collapsed with an arrow, like in the main menu.
 - **Forwards count.** Channel posts show how many times they were forwarded.

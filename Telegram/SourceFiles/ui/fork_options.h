@@ -17,6 +17,7 @@ enum class Option {
 	TurkDownloader,
 	ForwardsCount,
 	PeerIds,
+	FindById,
 	MutualContacts,
 };
 

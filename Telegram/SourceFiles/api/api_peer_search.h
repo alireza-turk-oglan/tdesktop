@@ -82,4 +82,12 @@ private:
 
 };
 
+// Digits with the country code or an empty string if it is not a phone.
+[[nodiscard]] QString PhoneFromQuery(
+	const QString &query,
+	const QString &selfPhone);
+
+// Accepts plain ids and the ones from the Bot API: -123 and -100123.
+[[nodiscard]] std::vector<PeerId> PeerIdsFromQuery(const QString &query);
+
 } // namespace Api

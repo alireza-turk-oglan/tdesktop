@@ -390,6 +390,8 @@ PRIVATE
     boxes/delete_messages_box.h
     boxes/delete_own_messages_box.cpp
     boxes/delete_own_messages_box.h
+    boxes/find_by_id_box.cpp
+    boxes/find_by_id_box.h
     boxes/dictionaries_manager.cpp
     boxes/dictionaries_manager.h
     boxes/download_path_box.cpp
