@@ -418,8 +418,6 @@ PRIVATE
     boxes/max_invite_box.h
     boxes/message_video_edit.cpp
     boxes/message_video_edit.h
-    boxes/message_details_box.cpp
-    boxes/message_details_box.h
     boxes/message_shot_box.cpp
     boxes/message_shot_box.h
     boxes/moderate_messages_box.cpp
@@ -1932,6 +1930,8 @@ PRIVATE
     menu/menu_item_rate_transcribe_session.h
     menu/menu_mark_as_read.cpp
     menu/menu_mark_as_read.h
+    menu/menu_message_details.cpp
+    menu/menu_message_details.h
     menu/menu_mute.cpp
     menu/menu_mute.h
     menu/menu_send.cpp

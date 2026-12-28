@@ -24,7 +24,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/call_delayed.h"
 #include "base/unixtime.h"
 #include "boxes/delete_messages_box.h"
-#include "boxes/message_details_box.h"
 #include "boxes/message_shot_box.h"
 #include "boxes/moderate_messages_box.h"
 #include "boxes/pin_messages_box.h"
@@ -83,6 +82,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_download_files.h"
 #include "menu/menu_item_rate_transcribe.h"
 #include "menu/menu_item_rate_transcribe_session.h"
+#include "menu/menu_message_details.h"
 #include "menu/menu_send.h"
 #include "menu/menu_timecode_action.h"
 #include "settings/sections/settings_premium.h"
@@ -3138,11 +3138,7 @@ void AddMessageInfoActions(
 		}, &st::menuIconSearch);
 	}
 	AddMessageShotAction(menu, controller, { itemId });
-	menu->addAction(tr::lng_context_message_details(tr::now), [=] {
-		if (const auto item = history->owner().message(itemId)) {
-			controller->show(Box(MessageDetailsBox, item));
-		}
-	}, &st::menuIconInfo);
+	::Menu::AddMessageDetailsAction(menu, item, controller);
 }
 
 void AddSelectRestrictionAction(

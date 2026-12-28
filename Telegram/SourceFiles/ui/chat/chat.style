@@ -642,6 +642,13 @@ iosPopupMenu: PopupMenu(popupMenuWithIcons) {
 	radius: 14px;
 	menu: iosMenu;
 }
+messageDetailsMenu: PopupMenu(iosPopupMenu) {
+	menu: Menu(iosMenu) {
+		itemRightSkip: 24px;
+		widthMax: 480px;
+	}
+}
+messageDetailsValueWidth: 220px;
 
 menuTimecodeFont: font(7px semibold);
 

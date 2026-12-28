@@ -73,23 +73,25 @@ void ApplyIosLook(not_null<PopupMenu*> menu, not_null<IosMenuStyle*> st) {
 
 } // namespace
 
-IosMenuStyle::IosMenuStyle()
-: popup(st::iosPopupMenu)
+IosMenuStyle::IosMenuStyle(const style::PopupMenu &st)
+: popup(st)
 , attention(st::iosMenuAttention) {
 }
 
 IosPopupMenu::IosPopupMenu(QWidget *parent)
-: IosMenuStyle()
+: IosMenuStyle(st::iosPopupMenu)
 , PopupMenu(parent, IosMenuStyle::popup) {
 	ApplyIosLook(this, this);
 }
 
 not_null<PopupMenu*> IosPopupMenu::addIosSubmenu(
-		not_null<Menu::ItemBase*> action) {
-	_submenuStyles.push_back(std::make_unique<IosMenuStyle>());
-	const auto st = _submenuStyles.back().get();
-	const auto result = ensureSubmenu(action, st->popup);
-	ApplyIosLook(result, st);
+		not_null<PopupMenu*> parent,
+		not_null<Menu::ItemBase*> action,
+		const style::PopupMenu &st) {
+	submenus.push_back(std::make_unique<IosMenuStyle>(st));
+	const auto raw = submenus.back().get();
+	const auto result = parent->ensureSubmenu(action, raw->popup);
+	ApplyIosLook(result, raw);
 	return result;
 }
 
@@ -133,6 +135,24 @@ void AddIosMenuGap(not_null<PopupMenu*> menu) {
 	}
 }
 
+not_null<PopupMenu*> AddIosSubmenu(
+		not_null<PopupMenu*> root,
+		not_null<PopupMenu*> parent,
+		not_null<Menu::ItemBase*> action) {
+	return AddIosSubmenu(root, parent, action, st::iosPopupMenu);
+}
+
+not_null<PopupMenu*> AddIosSubmenu(
+		not_null<PopupMenu*> root,
+		not_null<PopupMenu*> parent,
+		not_null<Menu::ItemBase*> action,
+		const style::PopupMenu &st) {
+	const auto ios = dynamic_cast<IosPopupMenu*>(root.get());
+	return ios
+		? ios->addIosSubmenu(parent, action, st)
+		: parent->ensureSubmenu(action, parent->st());
+}
+
 Menu::MenuCallback CreateIosAddActionCallback(not_null<PopupMenu*> menu) {
 	auto fallback = Menu::CreateAddActionCallback(menu);
 	const auto ios = dynamic_cast<IosPopupMenu*>(menu.get());
@@ -149,7 +169,7 @@ Menu::MenuCallback CreateIosAddActionCallback(not_null<PopupMenu*> menu) {
 				args.text,
 				std::move(args.handler),
 				args.icon);
-			args.fillSubmenu(ios->addIosSubmenu(action));
+			args.fillSubmenu(AddIosSubmenu(menu, menu, action));
 			return action;
 		} else if (args.isAttention && args.icon) {
 			return menu->addAction(base::make_unique_q<Menu::Action>(
