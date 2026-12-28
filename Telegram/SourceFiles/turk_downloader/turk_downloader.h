@@ -9,6 +9,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "data/data_msg_id.h"
 
+namespace Main {
+class Session;
+} // namespace Main
+
 namespace Ui {
 class PopupMenu;
 } // namespace Ui
@@ -26,9 +30,12 @@ void Start(
 	const MessageIdsList &ids);
 
 // The files wait in the queue until StartQueued() is called for them.
+// The queue is saved, its files wait again after a restart.
 void AddToQueue(
 	not_null<Window::SessionController*> controller,
 	const MessageIdsList &ids);
+
+void RestoreQueue(not_null<Main::Session*> session);
 
 struct QueuedFile {
 	GlobalMsgId id;

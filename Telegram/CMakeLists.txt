@@ -1944,6 +1944,8 @@ PRIVATE
     menu/menu_mark_as_read.h
     menu/menu_message_details.cpp
     menu/menu_message_details.h
+    menu/menu_search_selected.cpp
+    menu/menu_search_selected.h
     menu/menu_mute.cpp
     menu/menu_mute.h
     menu/menu_send.cpp

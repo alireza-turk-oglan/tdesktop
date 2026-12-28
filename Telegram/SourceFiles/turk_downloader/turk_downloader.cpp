@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "turk_downloader/turk_downloader.h"
 
+#include "apiwrap.h"
 #include "base/base_file_utilities.h"
 #include "base/timer.h"
 #include "base/unixtime.h"
@@ -14,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/core_settings.h"
 #include "core/file_utilities.h"
 #include "core/mime_type.h"
+#include "data/data_channel.h"
 #include "data/data_document.h"
 #include "data/data_document_media.h"
 #include "data/data_download_manager.h"
@@ -55,6 +57,10 @@ namespace {
 constexpr auto kCheckInterval = crl::time(200);
 constexpr auto kMaxRetries = 5;
 constexpr auto kQueueLimit = 3;
+constexpr auto kQueuePref = "fork-download-queue";
+constexpr auto kQueueVersion = 1;
+constexpr auto kMaxSavedFiles = 99'999;
+constexpr auto kRestorePerRequest = 100;
 constexpr auto kFirstRetryDelay = 2 * crl::time(1000);
 
 enum class EntryState {
@@ -259,8 +265,16 @@ void FillMedia(
 
 class Batch;
 
+struct SavedFile {
+	FullMsgId itemId;
+	uint64 accessHash = 0;
+	QString folder;
+};
+
 struct Queue {
 	std::vector<std::weak_ptr<Batch>> batches;
+	// Saved files with messages that are not loaded yet, by session.
+	base::flat_map<uint64, std::vector<SavedFile>> restoring;
 	rpl::event_stream<> changes;
 	rpl::event_stream<> progress;
 };
@@ -269,6 +283,8 @@ struct Queue {
 	static auto result = Queue();
 	return result;
 }
+
+void SaveQueue(not_null<Main::Session*> session);
 
 [[nodiscard]] bool IsActive(EntryState state) {
 	return (state == EntryState::Loading) || (state == EntryState::Copying);
@@ -301,6 +317,9 @@ public:
 			&& (_folder == folder);
 	}
 	void collectQueued(std::vector<QueuedFile> &to) const;
+	void collectSaved(
+		not_null<Main::Session*> session,
+		std::vector<SavedFile> &to) const;
 
 	[[nodiscard]] const std::vector<Entry> &entries() const {
 		return _entries;
@@ -317,6 +336,7 @@ public:
 	}
 
 private:
+	void queueChanged();
 	void check();
 	void check(Entry &entry, bool canStart);
 	void restart(Entry &entry, not_null<HistoryItem*> item);
@@ -376,7 +396,7 @@ void Batch::start() {
 	batches.push_back(weak_from_this());
 
 	check();
-	GlobalQueue().changes.fire({});
+	queueChanged();
 }
 
 int Batch::append(const MessageIdsList &ids) {
@@ -396,7 +416,7 @@ int Batch::append(const MessageIdsList &ids) {
 		_entries.push_back(std::move(entry));
 	}
 	check();
-	GlobalQueue().changes.fire({});
+	queueChanged();
 	return result;
 }
 
@@ -410,8 +430,9 @@ void Batch::startQueued(const base::flat_set<GlobalMsgId> &ids) {
 		}
 	}
 	if (changed) {
+		QDir().mkpath(_folder);
 		check();
-		GlobalQueue().changes.fire({});
+		queueChanged();
 	}
 }
 
@@ -434,8 +455,35 @@ bool Batch::cancel(GlobalMsgId id) {
 		}
 	}
 	check();
-	GlobalQueue().changes.fire({});
+	queueChanged();
 	return true;
+}
+
+void Batch::queueChanged() {
+	if (_limit) {
+		SaveQueue(_session);
+	}
+	GlobalQueue().changes.fire({});
+}
+
+void Batch::collectSaved(
+		not_null<Main::Session*> session,
+		std::vector<SavedFile> &to) const {
+	if (!_limit || _session != session) {
+		return;
+	}
+	for (const auto &entry : _entries) {
+		if (IsFinished(entry.state) || !IsServerMsgId(entry.itemId.msg)) {
+			continue;
+		}
+		const auto channel = _session->data().channelLoaded(
+			peerToChannel(entry.itemId.peer));
+		to.push_back({
+			.itemId = entry.itemId,
+			.accessHash = channel ? channel->accessHash() : 0,
+			.folder = _folder,
+		});
+	}
 }
 
 void Batch::collectQueued(std::vector<QueuedFile> &to) const {
@@ -510,7 +558,7 @@ void Batch::check() {
 		IsFinished,
 		&Entry::state));
 	if (finished != finishedBefore) {
-		GlobalQueue().changes.fire({});
+		queueChanged();
 	} else {
 		GlobalQueue().progress.fire({});
 	}
@@ -919,43 +967,186 @@ void ShowQueuedToast(
 	});
 }
 
-void QueueInFolder(
-		not_null<Window::SessionController*> controller,
+void SaveQueue(not_null<Main::Session*> session) {
+	if (Core::Quitting()) {
+		return;
+	}
+	auto files = std::vector<SavedFile>();
+	for (const auto &weak : GlobalQueue().batches) {
+		if (const auto batch = weak.lock()) {
+			batch->collectSaved(session, files);
+		}
+	}
+	const auto &restoring = GlobalQueue().restoring;
+	const auto i = restoring.find(session->uniqueId());
+	if (i != end(restoring)) {
+		files.insert(end(files), begin(i->second), end(i->second));
+	}
+	if (files.empty()) {
+		session->local().clearPref(kQueuePref);
+		return;
+	}
+	auto serialized = QByteArray();
+	{
+		auto stream = QDataStream(&serialized, QIODevice::WriteOnly);
+		stream.setVersion(QDataStream::Qt_5_1);
+		stream << qint32(kQueueVersion) << qint32(files.size());
+		for (const auto &file : files) {
+			stream
+				<< quint64(file.itemId.peer.value)
+				<< qint64(file.itemId.msg.bare)
+				<< quint64(file.accessHash)
+				<< file.folder;
+		}
+	}
+	session->local().writePref<QByteArray>(kQueuePref, serialized);
+}
+
+[[nodiscard]] std::vector<SavedFile> ReadSavedQueue(
+		not_null<Main::Session*> session) {
+	const auto serialized = session->local().readPref<QByteArray>(kQueuePref);
+	auto stream = QDataStream(serialized);
+	stream.setVersion(QDataStream::Qt_5_1);
+	auto version = qint32();
+	auto count = qint32();
+	stream >> version >> count;
+	if (stream.status() != QDataStream::Ok
+		|| version != kQueueVersion
+		|| count <= 0
+		|| count > kMaxSavedFiles) {
+		return {};
+	}
+	auto result = std::vector<SavedFile>();
+	for (auto i = 0; i != count; ++i) {
+		auto peer = quint64();
+		auto msg = qint64();
+		auto accessHash = quint64();
+		auto folder = QString();
+		stream >> peer >> msg >> accessHash >> folder;
+		if (stream.status() != QDataStream::Ok
+			|| folder.isEmpty()
+			|| !IsServerMsgId(MsgId(msg))) {
+			return {};
+		}
+		result.push_back({
+			.itemId = { PeerId(peer), MsgId(msg) },
+			.accessHash = accessHash,
+			.folder = folder,
+		});
+	}
+	return result;
+}
+
+int QueueFiles(
+		not_null<Main::Session*> session,
 		const MessageIdsList &ids,
-		const QString &basePath) {
-	const auto session = &controller->session();
-	const auto folder = TodayFolder(basePath);
+		const QString &folder) {
 	for (const auto &weak : GlobalQueue().batches) {
 		const auto batch = weak.lock();
 		if (batch && batch->isQueueFor(session, folder)) {
-			ShowQueuedToast(controller, batch->append(ids));
-			return;
+			return batch->append(ids);
 		}
 	}
 	auto usedNames = std::make_unique<UsedNames>(folder);
 	auto entries = CollectEntries(session, ids, *usedNames);
-	if (entries.empty()) {
-		return;
+	const auto result = int(entries.size());
+	if (!result) {
+		return 0;
 	}
-	if (basePath.isEmpty() || !QDir().mkpath(folder)) {
-		controller->showToast(tr::lng_turk_downloader_no_folder(tr::now));
-		return;
-	}
-	const auto count = int(entries.size());
 	const auto batch = std::make_shared<Batch>(
 		session,
 		std::move(entries),
 		std::move(usedNames),
 		folder,
 		kQueueLimit);
-	ShowQueuedToast(controller, count);
 	batch->finishedValue(
 	) | rpl::filter(
 		rpl::mappers::_1
 	) | rpl::take(1) | rpl::on_next([=, raw = batch.get()] {
-		ShowFinishedToast(controller, raw->shared_from_this());
-	}, controller->lifetime());
+		const auto &windows = session->windows();
+		if (!windows.empty()) {
+			ShowFinishedToast(windows.front(), raw->shared_from_this());
+		}
+	}, session->lifetime());
 	batch->start();
+	return result;
+}
+
+// Files with messages that are still not found are removed from the queue.
+void FinishRestoring(
+		not_null<Main::Session*> session,
+		const base::flat_set<FullMsgId> &ids) {
+	auto &restoring = GlobalQueue().restoring;
+	const auto i = restoring.find(session->uniqueId());
+	if (i == end(restoring)) {
+		return;
+	}
+	auto byFolder = base::flat_map<QString, MessageIdsList>();
+	auto left = std::vector<SavedFile>();
+	for (auto &file : base::take(i->second)) {
+		if (ids.contains(file.itemId)) {
+			byFolder[file.folder].push_back(file.itemId);
+		} else {
+			left.push_back(std::move(file));
+		}
+	}
+	if (left.empty()) {
+		restoring.erase(i);
+	} else {
+		i->second = std::move(left);
+	}
+	for (const auto &[folder, list] : byFolder) {
+		QueueFiles(session, list, folder);
+	}
+	SaveQueue(session);
+}
+
+void RequestRestoring(
+		not_null<Main::Session*> session,
+		ChannelId channelId,
+		uint64 accessHash,
+		const base::flat_set<FullMsgId> &ids) {
+	auto list = QVector<MTPInputMessage>();
+	for (const auto &id : ids) {
+		list.push_back(MTP_inputMessageID(MTP_int(id.msg.bare)));
+	}
+	const auto done = [=](const MTPmessages_Messages &result) {
+		session->data().processExistingMessages(
+			channelId ? session->data().channelLoaded(channelId) : nullptr,
+			result);
+		FinishRestoring(session, ids);
+	};
+	const auto fail = [=](const MTP::Error &error) {
+		// Otherwise they stay saved until the next launch.
+		if (error.type().startsWith(u"CHANNEL_"_q)) {
+			FinishRestoring(session, ids);
+		}
+	};
+	if (channelId) {
+		session->api().request(MTPchannels_GetMessages(
+			MTP_inputChannel(
+				MTP_long(channelId.bare),
+				MTP_long(accessHash)),
+			MTP_vector<MTPInputMessage>(list)
+		)).done(done).fail(fail).send();
+	} else {
+		session->api().request(MTPmessages_GetMessages(
+			MTP_vector<MTPInputMessage>(list)
+		)).done(done).fail(fail).send();
+	}
+}
+
+void QueueInFolder(
+		not_null<Window::SessionController*> controller,
+		const MessageIdsList &ids,
+		const QString &basePath) {
+	const auto session = &controller->session();
+	const auto folder = TodayFolder(basePath);
+	if (basePath.isEmpty() || !QDir().mkpath(folder)) {
+		controller->showToast(tr::lng_turk_downloader_no_folder(tr::now));
+		return;
+	}
+	ShowQueuedToast(controller, QueueFiles(session, ids, folder));
 }
 
 void StartInFolder(
@@ -1046,6 +1237,36 @@ void AddToQueue(
 		ChooseBasePath(controller, [=](const QString &path) {
 			QueueInFolder(controller, ids, path);
 		});
+	}
+}
+
+void RestoreQueue(not_null<Main::Session*> session) {
+	auto files = ReadSavedQueue(session);
+	if (files.empty()) {
+		return;
+	}
+	struct Request {
+		uint64 accessHash = 0;
+		std::vector<base::flat_set<FullMsgId>> parts;
+	};
+	auto requests = base::flat_map<ChannelId, Request>();
+	for (const auto &file : files) {
+		const auto channelId = peerToChannel(file.itemId.peer);
+		auto &request = requests[channelId];
+		if (file.accessHash) {
+			request.accessHash = file.accessHash;
+		}
+		if (request.parts.empty()
+			|| request.parts.back().size() == kRestorePerRequest) {
+			request.parts.emplace_back();
+		}
+		request.parts.back().emplace(file.itemId);
+	}
+	GlobalQueue().restoring[session->uniqueId()] = std::move(files);
+	for (const auto &[channelId, request] : requests) {
+		for (const auto &ids : request.parts) {
+			RequestRestoring(session, channelId, request.accessHash, ids);
+		}
 	}
 }
 

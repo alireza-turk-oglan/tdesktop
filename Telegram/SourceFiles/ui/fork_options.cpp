@@ -23,6 +23,11 @@ Toggle OptionCopyTextPart({
 	.name = "Copy part of text",
 	.defaultValue = true,
 });
+Toggle OptionSearchSelected({
+	.id = "fork-search-selected",
+	.name = "Search selected text",
+	.defaultValue = true,
+});
 Toggle OptionMessageShot({
 	.id = "fork-message-shot",
 	.name = "Shot",
@@ -87,6 +92,7 @@ Toggle OptionStrangerLinks({
 	switch (option) {
 	case Option::HidePhones: return OptionHidePhones;
 	case Option::CopyTextPart: return OptionCopyTextPart;
+	case Option::SearchSelected: return OptionSearchSelected;
 	case Option::MessageShot: return OptionMessageShot;
 	case Option::MessageDetails: return OptionMessageDetails;
 	case Option::MessagesFrom: return OptionMessagesFrom;

@@ -84,6 +84,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_rate_transcribe.h"
 #include "menu/menu_item_rate_transcribe_session.h"
 #include "menu/menu_message_details.h"
+#include "menu/menu_search_selected.h"
 #include "menu/menu_send.h"
 #include "menu/menu_timecode_action.h"
 #include "settings/sections/settings_premium.h"
@@ -1942,6 +1943,13 @@ void FillContextMenuItems(
 			list->copySelectedText();
 			list->clearSelected();
 		}, &st::menuIconCopy);
+		if (item && request.overSelection && request.selectedItems.empty()) {
+			::Menu::AddSearchSelectedAction(
+				result,
+				item,
+				list->getSelectedText().rich.text,
+				list->controller());
+		}
 	}
 	if (request.overSelection
 		&& view

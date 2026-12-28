@@ -6,10 +6,11 @@ Telegram Desktop {version}, 64-bit Windows.
 - A mark for mutual contacts in the contacts list and in the profile.
 - Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Tg Settings.
 - Copy part of text: opens a message, caption or formatted message in a window to copy any part of it, with English digits.
+- Search selected text in the message menu finds it in the same chat.
 - English, link and username lines in rich messages that start in Persian are aligned to the left.
 - Shot: a picture of the selected messages.
 - Tg Downloader: saves all the selected media at once and sends it as one ZIP.
-- Tg Downloader page in the main menu: the downloaded files and the queue, with filters by type and by chat. Add to Download Queue in the message menu adds files to it, and Download All on the page starts downloading them.
+- Tg Downloader page in the main menu: the downloaded files and the queue, with filters by type and by chat. Add to Download Queue in the message menu adds files to it, and Download All on the page starts downloading them. The queue is kept after a restart.
 - Tg Downloader downloads the new version if a message is edited meanwhile, and retries failed files.
 - Message details with the raw JSON and the values of both the Telegram API and the Bot API, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, also with Find by ID in the main menu, forwards count, all recent stickers.
