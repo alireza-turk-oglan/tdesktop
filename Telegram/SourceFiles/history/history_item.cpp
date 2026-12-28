@@ -2310,10 +2310,7 @@ bool HistoryItem::hideInlineKeyboard() const {
 	// Only the client sets these flags, for its own Accept / Decline rows.
 	const auto clientControls = Flag::SuggestionAccept
 		| Flag::SuggestionDecline;
-	if (!markup
-		|| (markup->data.flags & clientControls)
-		|| out()
-		|| !history()->peer->hideLinks()) {
+	if (!markup || (markup->data.flags & clientControls) || !hideLinks()) {
 		return false;
 	}
 	if (const auto user = history()->peer->asUser()) {

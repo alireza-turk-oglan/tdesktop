@@ -79,7 +79,7 @@ Toggle OptionFastTransfers({
 });
 Toggle OptionStrangerLinks({
 	.id = "fork-stranger-links",
-	.name = "Clickable links from strangers",
+	.name = "Links and buttons from strangers",
 	.defaultValue = true,
 });
 
