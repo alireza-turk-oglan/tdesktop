@@ -9,7 +9,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - English, link and username lines in rich messages that start in Persian are aligned to the left.
 - Shot: a picture of the selected messages.
 - Tg Downloader: saves all the selected media at once and sends it as one ZIP.
-- Tg Downloader page in the main menu: the downloaded files and the queue, with filters by type and by chat. Add to Download Queue in the message menu adds files to it.
+- Tg Downloader page in the main menu: the downloaded files and the queue, with filters by type and by chat. Add to Download Queue in the message menu adds files to it, and Start shown on the page starts downloading them.
 - Tg Downloader downloads the new version if a message is edited meanwhile, and retries failed files.
 - Message details with the raw JSON and the values of both the Telegram API and the Bot API, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, also with Find by ID in the main menu, forwards count, all recent stickers.

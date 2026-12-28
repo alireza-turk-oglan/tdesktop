@@ -79,6 +79,7 @@ struct Entry {
 	crl::time retryAt = 0;
 	int retries = 0;
 	int version = 0;
+	bool paused = false; // Waits for StartQueued().
 	bool listed = false; // Will be added to the downloads by the manager.
 };
 
@@ -288,6 +289,7 @@ public:
 
 	void start();
 	int append(const MessageIdsList &ids);
+	void startQueued(const base::flat_set<GlobalMsgId> &ids);
 	bool cancel(GlobalMsgId id);
 
 	[[nodiscard]] bool isQueueFor(
@@ -353,6 +355,11 @@ Batch::Batch(
 , _entries(std::move(entries))
 , _usedNames(std::move(usedNames))
 , _timer([=] { check(); }) {
+	if (_limit) {
+		for (auto &entry : _entries) {
+			entry.paused = true;
+		}
+	}
 }
 
 void Batch::start() {
@@ -368,7 +375,6 @@ void Batch::start() {
 		end(batches));
 	batches.push_back(weak_from_this());
 
-	_timer.callEach(kCheckInterval);
 	check();
 	GlobalQueue().changes.fire({});
 }
@@ -386,11 +392,27 @@ int Batch::append(const MessageIdsList &ids) {
 	auto entries = CollectEntries(_session, added, *_usedNames);
 	const auto result = int(entries.size());
 	for (auto &entry : entries) {
+		entry.paused = true;
 		_entries.push_back(std::move(entry));
 	}
 	check();
 	GlobalQueue().changes.fire({});
 	return result;
+}
+
+void Batch::startQueued(const base::flat_set<GlobalMsgId> &ids) {
+	auto changed = false;
+	for (auto &entry : _entries) {
+		if (entry.paused
+			&& ids.contains(GlobalMsgId{ entry.itemId, _sessionUniqueId })) {
+			entry.paused = false;
+			changed = true;
+		}
+	}
+	if (changed) {
+		check();
+		GlobalQueue().changes.fire({});
+	}
 }
 
 bool Batch::cancel(GlobalMsgId id) {
@@ -427,6 +449,7 @@ void Batch::collectQueued(std::vector<QueuedFile> &to) const {
 				.path = path(entry),
 				.ready = entry.ready,
 				.size = entry.size,
+				.paused = entry.paused,
 			});
 		}
 	}
@@ -496,6 +519,12 @@ void Batch::check() {
 		crl::on_main([strong] {}); // the caller can still be our timer
 		_loading.destroy();
 		_finished = true;
+	} else if (ranges::all_of(_entries, [](const Entry &entry) {
+		return entry.paused || IsFinished(entry.state);
+	})) {
+		_timer.cancel();
+	} else if (!_timer.isActive()) {
+		_timer.callEach(kCheckInterval);
 	}
 }
 
@@ -514,7 +543,7 @@ void Batch::check(Entry &entry, bool canStart) {
 		return;
 	}
 	if (entry.state == EntryState::Waiting
-		&& (!canStart || crl::now() < entry.retryAt)) {
+		&& (entry.paused || !canStart || crl::now() < entry.retryAt)) {
 		return;
 	} else if (entry.state != EntryState::Waiting
 		&& entry.state != EntryState::Loading) {
@@ -1036,6 +1065,14 @@ rpl::producer<> QueueChanges() {
 
 rpl::producer<> QueueProgress() {
 	return GlobalQueue().progress.events();
+}
+
+void StartQueued(const base::flat_set<GlobalMsgId> &ids) {
+	for (const auto &weak : base::duplicate(GlobalQueue().batches)) {
+		if (const auto batch = weak.lock()) {
+			batch->startQueued(ids);
+		}
+	}
 }
 
 bool CancelQueued(GlobalMsgId id) {

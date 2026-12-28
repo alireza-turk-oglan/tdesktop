@@ -87,6 +87,7 @@ struct Row {
 	int64 ready = 0;
 	int64 size = 0;
 	bool loading = false;
+	bool paused = false;
 };
 
 struct Filter {
@@ -169,6 +170,7 @@ struct Filter {
 		row.ready = file.ready;
 		row.size = file.size;
 		row.loading = true;
+		row.paused = file.paused;
 		result.push_back(std::move(row));
 	}
 	for (const auto id : manager.loadingList()) {
@@ -252,7 +254,10 @@ struct Filter {
 
 [[nodiscard]] QString RowStatus(const Row &row) {
 	auto parts = QStringList();
-	parts.push_back(row.loading
+	if (row.paused) {
+		parts.push_back(tr::lng_turk_downloader_not_started(tr::now));
+	}
+	parts.push_back((row.loading && !row.paused)
 		? Ui::FormatDownloadText(row.ready, row.size)
 		: Ui::FormatSizeText(row.size));
 	if (!row.loading) {
@@ -294,6 +299,8 @@ public:
 		return _rows;
 	}
 	[[nodiscard]] bool hasShown(bool loading) const;
+	[[nodiscard]] bool hasShownPaused() const;
+	void startShown();
 	void cancelShown();
 	void deleteShown();
 
@@ -425,6 +432,22 @@ bool List::hasShown(bool loading) const {
 	return ranges::any_of(_shown, [&](int index) {
 		return _rows[index].loading == loading;
 	});
+}
+
+bool List::hasShownPaused() const {
+	return ranges::any_of(_shown, [&](int index) {
+		return _rows[index].paused;
+	});
+}
+
+void List::startShown() {
+	auto ids = base::flat_set<GlobalMsgId>();
+	for (const auto index : _shown) {
+		if (_rows[index].paused) {
+			ids.emplace(_rows[index].id);
+		}
+	}
+	StartQueued(ids);
 }
 
 void List::cancelShown() {
@@ -623,6 +646,11 @@ void List::contextMenuEvent(QContextMenuEvent *e) {
 			showInChat(row);
 		}, &st::menuIconShowInChat);
 	}
+	if (row.paused) {
+		_menu->addAction(tr::lng_turk_downloader_start(tr::now), [=] {
+			StartQueued({ row.id });
+		}, &st::menuIconDownload);
+	}
 	if (row.loading) {
 		_menu->addAction(tr::lng_context_cancel_download(tr::now), [=] {
 			CancelLoading({ row.id });
@@ -702,7 +730,7 @@ struct State {
 	Ui::LinkButton *kind = nullptr;
 	Ui::LinkButton *chat = nullptr;
 	base::unique_qptr<Ui::PopupMenu> menu;
-	std::optional<std::pair<bool, bool>> buttons;
+	std::optional<std::tuple<bool, bool, bool>> buttons;
 };
 
 void ShowMenu(not_null<State*> state, not_null<Ui::LinkButton*> button) {
@@ -855,21 +883,29 @@ void SetupHeader(not_null<Ui::GenericBox*> box, not_null<State*> state) {
 
 void RefreshButtons(not_null<Ui::GenericBox*> box, not_null<State*> state) {
 	const auto list = state->list;
-	const auto buttons = std::pair(
-		list->hasShown(true),
-		list->hasShown(false));
+	const auto loading = list->hasShown(true);
+	const auto downloaded = list->hasShown(false);
+	const auto paused = list->hasShownPaused();
+	const auto buttons = std::tuple(loading, downloaded, paused);
 	if (state->buttons == buttons) {
 		return;
 	}
 	state->buttons = buttons;
 	box->clearButtons();
-	box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-	if (buttons.first) {
+	box->addTopButton(st::boxTitleClose, [=] { box->closeBox(); });
+	if (paused) {
+		box->addButton(tr::lng_turk_downloader_start_all(), [=] {
+			list->startShown();
+		});
+	} else {
+		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+	}
+	if (loading) {
 		box->addButton(tr::lng_turk_downloader_cancel_all(), [=] {
 			list->cancelShown();
 		});
 	}
-	if (buttons.second) {
+	if (downloaded && !paused) {
 		box->addLeftButton(tr::lng_turk_downloader_delete_all(), [=] {
 			list->deleteShown();
 		}, st::attentionBoxButton);
