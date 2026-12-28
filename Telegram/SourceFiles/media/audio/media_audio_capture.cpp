@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_audio_capture_common.h"
 #include "media/audio/media_audio_ffmpeg_loader.h"
 #include "media/audio/media_audio_track.h"
+#include "ui/fork_options.h"
 #include "webrtc/webrtc_environment.h"
 
 #include <al.h>
@@ -25,6 +26,8 @@ namespace Capture {
 namespace {
 
 constexpr auto kCaptureFrequency = Player::kDefaultFrequency;
+constexpr auto kDefaultBitRate = 32000;
+constexpr auto kHighQualityBitRate = 256000;
 constexpr auto kCaptureBufferSlice = 256 * 1024;
 constexpr auto kCaptureUpdateDelta = crl::time(100);
 constexpr auto kStartHighPassFrequency = 60.;
@@ -148,14 +151,15 @@ public:
 		Fn<void(Update)> updated,
 		Fn<void()> error,
 		Fn<void(Chunk)> externalProcessing,
-		Fn<void(gsl::span<const int16>)> tap);
+		Fn<void(gsl::span<const int16>)> tap,
+		int bitRate);
 	void stop(Fn<void(Result&&)> callback = nullptr);
 	void pause(bool value, Fn<void(Result&&)> callback);
 
 private:
 	void process();
 
-	bool initializeFFmpeg();
+	bool initializeFFmpeg(int bitRate);
 	void freeFFmpeg();
 	[[nodiscard]] bool processFrame(int32 offset, int32 framesize);
 	void fail();
@@ -200,6 +204,9 @@ void Instance::start(
 		Fn<void(gsl::span<const int16>)> tap) {
 	_updates.fire_done();
 	const auto id = Audio::Current().captureDeviceId();
+	const auto bitRate = Fork::Enabled(Fork::Option::HighQualityVoice)
+		? kHighQualityBitRate
+		: kDefaultBitRate;
 	InvokeQueued(_inner.get(), [=] {
 		_inner->start(id, [=](Update update) {
 			crl::on_main(this, [=] {
@@ -209,7 +216,7 @@ void Instance::start(
 			crl::on_main(this, [=] {
 				_updates.fire_error(Error::Other);
 			});
-		}, externalProcessing, tap);
+		}, externalProcessing, tap, bitRate);
 		crl::on_main(this, [=] {
 			_started = true;
 		});
@@ -379,7 +386,8 @@ void Instance::Inner::start(
 		Fn<void(Update)> updated,
 		Fn<void()> error,
 		Fn<void(Chunk)> externalProcessing,
-		Fn<void(gsl::span<const int16>)> tap) {
+		Fn<void(gsl::span<const int16>)> tap,
+		int bitRate) {
 	_externalProcessing = std::move(externalProcessing);
 	_tap = std::move(tap);
 	_updated = std::move(updated);
@@ -402,7 +410,7 @@ void Instance::Inner::start(
 	}
 	alcCaptureStart(d->device);
 	if (ErrorHappened(d->device)
-		|| (!_externalProcessing && !initializeFFmpeg())) {
+		|| (!_externalProcessing && !initializeFFmpeg(bitRate))) {
 		alcCaptureCloseDevice(d->device);
 		d->device = nullptr;
 		freeFFmpeg();
@@ -415,7 +423,7 @@ void Instance::Inner::start(
 	DEBUG_LOG(("Audio Capture: started!"));
 }
 
-bool Instance::Inner::initializeFFmpeg() {
+bool Instance::Inner::initializeFFmpeg(int bitRate) {
 	// Create encoding context
 
 	d->ioBuffer = (uchar*)av_malloc(FFmpeg::kAVBlockSize);
@@ -464,7 +472,7 @@ bool Instance::Inner::initializeFFmpeg() {
 	av_opt_set_int(d->codecContext, "refcounted_frames", 1, 0);
 
 	d->codecContext->sample_fmt = AV_SAMPLE_FMT_FLTP;
-	d->codecContext->bit_rate = 32000;
+	d->codecContext->bit_rate = bitRate;
 	d->codecContext->ch_layout = AV_CHANNEL_LAYOUT_MONO;
 	d->channels = d->codecContext->ch_layout.nb_channels;
 	d->codecContext->sample_rate = kCaptureFrequency;

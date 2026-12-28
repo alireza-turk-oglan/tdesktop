@@ -19,6 +19,8 @@ enum class Option {
 	PeerIds,
 	FindById,
 	MutualContacts,
+	HighQualityVoice,
+	NoLinkPreviews,
 };
 
 [[nodiscard]] bool Enabled(Option option);
