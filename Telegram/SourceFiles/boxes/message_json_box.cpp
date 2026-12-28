@@ -8,10 +8,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/message_json_box.h"
 
 #include "data/data_channel.h"
-#include "data/data_media_types.h"
 #include "data/data_session.h"
 #include "history/history.h"
 #include "history/history_item.h"
+#include "history/history_item_saving.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "mtproto/details/mtproto_dump_to_json.h"
@@ -80,12 +80,7 @@ struct State {
 } // namespace
 
 bool CanShowMessageJson(not_null<HistoryItem*> item) {
-	const auto media = item->media();
-	return item->isRegular()
-		&& !item->forbidsForward()
-		&& !item->forbidsSaving()
-		&& item->history()->peer->allowsForwarding()
-		&& (!media || !media->ttlSeconds())
+	return AllowsContentSaving(item)
 		&& item->computeUnavailableReason().isEmpty();
 }
 

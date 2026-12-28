@@ -19,12 +19,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_download_manager.h"
 #include "data/data_file_origin.h"
 #include "data/data_media_types.h"
-#include "data/data_peer.h"
 #include "data/data_photo.h"
 #include "data/data_photo_media.h"
 #include "data/data_session.h"
 #include "history/history.h"
 #include "history/history_item.h"
+#include "history/history_item_saving.h"
 #include "lang/lang_jalali.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
@@ -83,12 +83,9 @@ struct Entry {
 	const auto media = item->media();
 	if (!media
 		|| media->webpage()
-		|| !item->isRegular()
 		|| item->isService()
 		|| item->isSponsored()
-		|| item->forbidsSaving()
-		|| media->ttlSeconds()
-		|| !item->history()->peer->allowsForwarding()
+		|| !AllowsContentSaving(item)
 		|| !item->computeUnavailableReason().isEmpty()) {
 		return false;
 	} else if (const auto photo = media->photo()) {

@@ -1452,6 +1452,8 @@ PRIVATE
     history/history_item_helpers.h
     history/history_item_reply_markup.cpp
     history/history_item_reply_markup.h
+    history/history_item_saving.cpp
+    history/history_item_saving.h
     history/history_item_text.cpp
     history/history_item_text.h
     history/history_inner_widget.cpp
