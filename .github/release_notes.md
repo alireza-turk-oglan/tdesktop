@@ -13,6 +13,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - The build number of the fork in the main menu.
 - All of these options are in one place, Tg Settings in the main menu, with a new one that blurs phone numbers.
 - The accounts list in Settings > Info can be collapsed, like in the main menu.
+- View-once and timed photos are marked as viewed only after the full photo is loaded, so they shouldn't stay blurred.
 - Updates are downloaded from this repository.
 
 ### Install
