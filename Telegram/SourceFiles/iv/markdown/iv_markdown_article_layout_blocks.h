@@ -576,6 +576,7 @@ struct TableCellMinimumWidthConstraint {
 [[nodiscard]] TextWithEntities EditPlaceholderTextValue(
 	const PreparedBlock &block,
 	const QString &text);
+[[nodiscard]] bool BlockTextRtl(const PreparedBlock &prepared, bool rtl);
 [[nodiscard]] CachedTextLeafSourceSignature MarkedTextLeafSourceSignature(
 	TextWithEntities text,
 	const style::TextStyle &textStyle,

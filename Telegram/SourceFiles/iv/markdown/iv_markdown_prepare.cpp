@@ -33,6 +33,15 @@ namespace {
 	return result;
 }
 
+void MarkListItemContents(std::vector<PreparedBlock> *blocks, bool inside) {
+	for (auto &block : *blocks) {
+		block.insideListItem = inside;
+		MarkListItemContents(
+			&block.children,
+			inside || (block.kind == PreparedBlockKind::ListItem));
+	}
+}
+
 [[nodiscard]] PreparedBlock ContentTooLongBlock() {
 	auto block = PreparedBlock();
 	block.kind = PreparedBlockKind::Placeholder;
@@ -227,6 +236,7 @@ NativeInstantViewPrepareResult TryPrepareNativeInstantView(
 			&state.result.blocks.blocks);
 	}
 	ApplySoftPreparedBlockLimit(&state.result.blocks.blocks);
+	MarkListItemContents(&state.result.blocks.blocks, false);
 	MeasureNativeIvPreparedFormulas(&state);
 	if (state.result.failure.failed()) {
 		ClearPreparedOutput(&state.result);

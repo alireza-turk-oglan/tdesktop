@@ -273,7 +273,7 @@ void HarvestCachedTextLeafs(
 				prepared.text,
 				textStyle,
 				FlowBlockMinimumWidth(prepared, st),
-				rtl),
+				BlockTextRtl(prepared, rtl)),
 			&block->leaf);
 		storeBlockLeaf(
 			CachedTextLeafSlot::Placeholder,
@@ -327,7 +327,7 @@ void HarvestCachedTextLeafs(
 				prepared.text,
 				st.body,
 				FlowTextMinResizeWidth(st.body),
-				rtl),
+				BlockTextRtl(prepared, rtl)),
 			&block->leaf);
 		storeBlockLeaf(
 			CachedTextLeafSlot::Placeholder,
@@ -420,7 +420,7 @@ void HarvestCachedTextLeafs(
 				prepared.text,
 				st.body,
 				FlowTextMinResizeWidth(st.body),
-				rtl),
+				BlockTextRtl(prepared, rtl)),
 			&block->leaf);
 		storeBlockLeaf(
 			CachedTextLeafSlot::Placeholder,
@@ -487,7 +487,7 @@ void HarvestCachedTextLeafs(
 				prepared.text,
 				st.body,
 				FlowTextMinResizeWidth(st.body),
-				rtl),
+				BlockTextRtl(prepared, rtl)),
 			&block->leaf);
 		storeBlockLeaf(
 			CachedTextLeafSlot::Placeholder,
