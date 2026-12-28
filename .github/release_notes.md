@@ -13,7 +13,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - Voice messages are recorded in high quality, 256 kbps instead of 32.
 - Links can be sent without a preview, turn it on in Tg Settings.
 - The build number of the fork in the main menu.
-- All of these options are in one place, Tg Settings in the main menu, with a new one that blurs phone numbers.
+- All of these options are in one place, Tg Settings in the main menu, with one that blurs your own phone number.
 - The accounts list in Settings > Info can be collapsed, like in the main menu.
 - View-once and timed photos are marked as viewed only after the full photo is loaded, so they shouldn't stay blurred.
 - Updates are downloaded from this repository.

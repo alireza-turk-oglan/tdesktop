@@ -959,8 +959,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_find_by_id_no_phone" = "Not found. This number isn't on Telegram, or its owner doesn't let others find them by number.";
 "lng_settings_fork" = "Tg Settings (Extra features)";
 "lng_settings_fork_privacy" = "Privacy";
-"lng_settings_fork_hide_phones" = "Blur phone numbers";
-"lng_settings_fork_hide_phones_about" = "Covers your own number and the numbers of other people in settings, profiles and contact cards. Click a covered number in a profile to see it.";
+"lng_settings_fork_hide_phones" = "Blur my phone number";
+"lng_settings_fork_hide_phones_about" = "Covers the numbers of your own accounts in settings, profiles and contact cards. Numbers of other people are shown as usual.";
 "lng_settings_fork_date" = "Date and time";
 "lng_settings_fork_date_about" = "Shows dates in the Persian calendar and the time in Iran. The change needs a restart.";
 "lng_settings_fork_menus" = "Message menu";

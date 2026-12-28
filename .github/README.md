@@ -21,7 +21,7 @@ Most of these can be turned on and off in **Tg Settings** in the main menu.
 - **Messages of one person.** In a group, right-click a message and choose **Messages from …**.
 - **Delete my messages.** Removes all your own messages from a group, after a confirmation.
 - **Search by ID or phone.** The chats search finds people, groups and channels that the app already knows by their numeric ID, and people by phone number if their privacy settings allow it. **Find by ID** in the main menu does the same and says why nothing was found.
-- **Blur phone numbers.** Covers your own number and the numbers of other people in settings, profiles and contact cards with the Telegram spoiler effect. Click a covered number in a profile to see it. It is off by default.
+- **Blur my phone number.** Covers the numbers of your own accounts in settings, profiles and contact cards with the Telegram spoiler effect. Numbers of other people are shown as usual. It is off by default.
 - **Accounts list in Info.** The list in **Settings > Info** can be collapsed with an arrow, like in the main menu.
 - **High quality voice messages.** Your voice messages are recorded in 256 kbps instead of 32, so their files are larger. Turn it off in **Tg Settings** to record like Telegram does.
 - **Links without a preview.** Turn on **Send links without a preview** in **Tg Settings**, and the links you send get no preview. It is off by default.

@@ -8,7 +8,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/fork_options.h"
 
 #include "base/options.h"
-#include "ui/text/text_utilities.h"
 
 namespace Fork {
 namespace {
@@ -17,7 +16,7 @@ using Toggle = base::options::toggle;
 
 Toggle OptionHidePhones({
 	.id = "fork-hide-phones",
-	.name = "Blur phone numbers",
+	.name = "Blur my phone number",
 });
 Toggle OptionMessageShot({
 	.id = "fork-message-shot",
@@ -106,23 +105,6 @@ rpl::producer<> Changes(Option option) {
 
 void SetEnabled(Option option, bool enabled) {
 	Lookup(option).set(enabled);
-}
-
-TextWithEntities PhoneWithSpoiler(const QString &phone) {
-	return (Enabled(Option::HidePhones) && !phone.isEmpty())
-		? Ui::Text::Wrapped({ phone }, EntityType::Spoiler)
-		: TextWithEntities{ phone };
-}
-
-QString PhoneWithoutDigits(QString phone) {
-	if (Enabled(Option::HidePhones)) {
-		for (auto &ch : phone) {
-			if (ch.isDigit()) {
-				ch = QChar(0x2022);
-			}
-		}
-	}
-	return phone;
 }
 
 } // namespace Fork

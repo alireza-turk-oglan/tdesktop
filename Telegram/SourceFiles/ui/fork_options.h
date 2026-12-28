@@ -28,7 +28,4 @@ enum class Option {
 [[nodiscard]] rpl::producer<> Changes(Option option);
 void SetEnabled(Option option, bool enabled);
 
-[[nodiscard]] TextWithEntities PhoneWithSpoiler(const QString &phone);
-[[nodiscard]] QString PhoneWithoutDigits(QString phone);
-
 } // namespace Fork
