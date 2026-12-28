@@ -22,4 +22,10 @@ struct ApiField {
 [[nodiscard]] std::vector<ApiField> BotApiFields(
 	not_null<HistoryItem*> item);
 
+// The app doesn't receive it, so it is made from the message. It doesn't
+// have the values that are different for each bot, such as file_id.
+[[nodiscard]] QString BotApiJson(
+	not_null<HistoryItem*> item,
+	const MTPMessage &message);
+
 } // namespace Data

@@ -2056,7 +2056,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_message_details_bot_api" = "Bot API";
 "lng_message_details_bot_only" = "Different for each bot";
 "lng_message_details_copy_all" = "Copy all";
-"lng_message_details_json" = "Raw JSON";
+"lng_message_details_json" = "Telegram API JSON";
+"lng_message_details_bot_json" = "Bot API JSON";
+"lng_message_json_bot_about" = "Only bots receive this JSON from Telegram, so the app makes it from the message. Values that are different for each bot, such as file_id, are missing.";
 "lng_message_json_copy" = "Copy";
 "lng_message_json_failed" = "Couldn't get this message from Telegram.";
 "lng_message_details_id" = "Message ID";
