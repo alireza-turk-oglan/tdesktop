@@ -98,6 +98,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/wrap/padding_wrap.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/wrap/vertical_layout.h"
+#include "ui/fork_options.h"
 #include "ui/painter.h"
 #include "ui/rect.h"
 #include "ui/ui_utility.h"
@@ -299,9 +300,10 @@ void SetupAboutPeerIdDrag(
 		not_null<UserData*> user) {
 	return rpl::combine(
 		IsContactValue(user),
-		Data::PeerFlagValue(user.get(), UserDataFlag::MutualContact)
-	) | rpl::map([](bool contact, bool mutual) {
-		return contact && mutual;
+		Data::PeerFlagValue(user.get(), UserDataFlag::MutualContact),
+		Fork::EnabledValue(Fork::Option::MutualContacts)
+	) | rpl::map([](bool contact, bool mutual, bool enabled) {
+		return contact && mutual && enabled;
 	});
 }
 
@@ -1715,11 +1717,17 @@ BlockPart DetailsFiller::makeInfo() {
 		const auto url = u"internal:~peer_id~:copy:"_q + id;
 		const auto label = addInfoOneLine(
 			tr::lng_info_id_label(),
-			rpl::single(tr::link(id, url)),
+			Fork::EnabledValue(Fork::Option::PeerIds) | rpl::map([=](bool on) {
+				return on ? tr::link(id, url) : TextWithEntities();
+			}),
 			QString()).text;
-		label->setLink(
-			kPeerIdLinkIndex,
-			std::make_shared<DraggableUrlClickHandler>(url, id));
+		Fork::EnabledValue(
+			Fork::Option::PeerIds
+		) | rpl::filter(rpl::mappers::_1) | rpl::on_next([=] {
+			label->setLink(
+				kPeerIdLinkIndex,
+				std::make_shared<DraggableUrlClickHandler>(url, id));
+		}, label->lifetime());
 		label->setContextMenuHook([=](
 				Ui::FlatLabel::ContextMenuRequest request) {
 			request.menu->addAction(tr::lng_context_copy_id(tr::now), [=] {

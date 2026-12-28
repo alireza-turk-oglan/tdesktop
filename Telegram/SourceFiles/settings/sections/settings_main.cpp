@@ -51,6 +51,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_chat.h"
 #include "settings/sections/settings_credits.h"
 #include "settings/sections/settings_folders.h"
+#include "settings/sections/settings_fork.h"
 #include "settings/sections/settings_information.h"
 #include "settings/sections/settings_notifications.h"
 #include "settings/sections/settings_premium.h"
@@ -77,6 +78,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/popup_menu.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/basic_click_handlers.h"
+#include "ui/fork_options.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
 #include "ui/vertical_list.h"
@@ -266,7 +268,9 @@ void Cover::initViewers() {
 		updatePhoneText();
 	}, lifetime());
 
-	_user->session().settings().phoneNumberHiddenValue(
+	rpl::merge(
+		_user->session().settings().phoneNumberHiddenValue() | rpl::to_empty,
+		Fork::Changes(Fork::Option::HidePhones)
 	) | rpl::on_next([=] {
 		updatePhoneText();
 	}, lifetime());
@@ -321,7 +325,8 @@ void Cover::refreshNameGeometry(int newWidth) {
 }
 
 void Cover::updatePhoneText() {
-	if (_user->session().settings().phoneNumberHidden()) {
+	if (_user->session().settings().phoneNumberHidden()
+		|| Fork::Enabled(Fork::Option::HidePhones)) {
 		_phone->setMarkedText(
 			Ui::Text::Wrapped({ _phoneText }, EntityType::Spoiler));
 	} else {
@@ -436,6 +441,13 @@ void BuildSectionButtons(SectionBuilder &builder) {
 		.targetSection = AdvancedId(),
 		.icon = { &st::menuIconManage },
 		.keywords = { u"performance"_q, u"proxy"_q, u"experimental"_q },
+	});
+
+	builder.addSectionButton({
+		.title = tr::lng_settings_fork(),
+		.targetSection = ForkId(),
+		.icon = { &st::menuIconCustomize },
+		.keywords = { u"fork"_q, u"options"_q, u"features"_q },
 	});
 
 	builder.addSectionButton({
@@ -877,7 +889,8 @@ void SetupValidatePhoneNumberSuggestion(
 		tr::lng_settings_suggestion_phone_number_title(
 			lt_phone,
 			rpl::single(
-				Ui::FormatPhone(controller->session().user()->phone()))),
+				Fork::PhoneWithoutDigits(Ui::FormatPhone(
+					controller->session().user()->phone())))),
 		QMargins(
 			st::boxRowPadding.left()
 				- st::defaultSubsectionTitlePadding.left(),

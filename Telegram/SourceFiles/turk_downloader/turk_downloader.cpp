@@ -36,6 +36,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/toast/toast.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/popup_menu.h"
+#include "ui/fork_options.h"
 #include "ui/painter.h"
 #include "window/window_controller.h"
 #include "window/window_peer_menu.h"
@@ -619,6 +620,9 @@ void StartInFolder(
 } // namespace
 
 bool CanDownload(not_null<const HistoryItem*> item) {
+	if (!Fork::Enabled(Fork::Option::TurkDownloader)) {
+		return false;
+	}
 	const auto media = item->media();
 	if (!media
 		|| media->webpage()

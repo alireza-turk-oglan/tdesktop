@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
+#include "ui/fork_options.h"
 #include "ui/ui_utility.h"
 #include "styles/style_chat.h"
 #include "styles/style_menu_icons.h"
@@ -91,6 +92,15 @@ not_null<PopupMenu*> IosPopupMenu::addIosSubmenu(
 	const auto result = ensureSubmenu(action, st->popup);
 	ApplyIosLook(result, st);
 	return result;
+}
+
+base::unique_qptr<PopupMenu> CreateIosPopupMenu(
+		QWidget *parent,
+		const style::PopupMenu &fallback) {
+	if (Fork::Enabled(Fork::Option::IosMenus)) {
+		return base::make_unique_q<IosPopupMenu>(parent);
+	}
+	return base::make_unique_q<PopupMenu>(parent, fallback);
 }
 
 bool MenuIconsOnRight(const style::Menu &st) {

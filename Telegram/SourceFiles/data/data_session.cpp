@@ -93,6 +93,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/image/image_location_factory.h" // Images::FromPhotoSize
 #include "ui/text/format_values.h" // Ui::FormatPhone
 #include "ui/color_int_conversion.h"
+#include "ui/fork_options.h"
 #include "wallet/wallet_session.h"
 #include "wallet/wallet_transfer_messages.h"
 #include "window/notifications_manager.h"
@@ -399,6 +400,7 @@ Session::Session(not_null<Main::Session*> session)
 	setupChannelLeavingViewer();
 	setupPeerNameViewer();
 	setupUserIsContactViewer();
+	setupForkOptionsViewer();
 
 	session->changes().peerUpdates(
 		PeerUpdate::Flag::VerifyInfo
@@ -2016,6 +2018,36 @@ void Session::setupUserIsContactViewer() {
 		} else if (const auto history = historyLoaded(user)) {
 			_contactsNoChatsList.remove(history);
 			_contactsList.remove(history);
+		}
+	}, _lifetime);
+}
+
+void Session::setupForkOptionsViewer() {
+	Fork::Changes(Fork::Option::HidePhones) | rpl::on_next([=] {
+		auto items = std::vector<not_null<const HistoryItem*>>();
+		for (const auto &[item, views] : _views) {
+			if (item->media() && item->media()->sharedContact()) {
+				items.push_back(item);
+			}
+		}
+		for (const auto &item : items) {
+			requestItemViewRefresh(item);
+		}
+	}, _lifetime);
+
+	Fork::Changes(Fork::Option::ForwardsCount) | rpl::on_next([=] {
+		auto affected = std::vector<base::weak_ptr<ViewElement>>();
+		for (const auto &[item, views] : _views) {
+			if (item->Has<HistoryMessageViews>()) {
+				for (const auto &view : views) {
+					affected.push_back(base::make_weak(view.get()));
+				}
+			}
+		}
+		for (const auto &weak : affected) {
+			if (const auto view = weak.get()) {
+				view->itemDataChanged();
+			}
 		}
 	}, _lifetime);
 }

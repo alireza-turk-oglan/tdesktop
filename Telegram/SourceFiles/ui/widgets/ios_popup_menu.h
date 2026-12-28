@@ -34,6 +34,10 @@ private:
 
 };
 
+[[nodiscard]] base::unique_qptr<PopupMenu> CreateIosPopupMenu(
+	QWidget *parent,
+	const style::PopupMenu &fallback);
+
 [[nodiscard]] bool MenuIconsOnRight(const style::Menu &st);
 [[nodiscard]] const style::Menu *IosMenuAttentionStyle(
 	not_null<Menu::Menu*> menu);

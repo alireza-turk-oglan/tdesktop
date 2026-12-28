@@ -47,6 +47,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/popup_menu.h"
 #include "ui/widgets/tooltip.h"
 #include "ui/wrap/padding_wrap.h"
+#include "ui/fork_options.h"
 #include "ui/ui_utility.h"
 #include "window/main_window.h"
 #include "window/window_controller.h"
@@ -1072,7 +1073,7 @@ void ContactStatus::setupShareHandler(not_null<UserData*> user) {
 			.text = tr::lng_new_contact_share_sure(
 				tr::now,
 				lt_phone,
-				tr::marked(
+				Fork::PhoneWithSpoiler(
 					Ui::FormatPhone(user->session().user()->phone())),
 				lt_user,
 				tr::bold(user->name()),

@@ -26,7 +26,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_options.h"
 #include "ui/text/text_utilities.h" // Ui::Text::Wrapped.
 #include "ui/empty_userpic.h"
+#include "ui/fork_options.h"
 #include "ui/painter.h"
+#include "ui/power_saving.h"
 #include "ui/rect.h"
 #include "ui/vertical_list.h"
 #include "window/window_peer_menu_contact.h"
@@ -197,7 +199,8 @@ ClickHandlerPtr AddContactClickHandler(not_null<HistoryItem*> item) {
 					label->setMarkedText(
 						Ui::Text::Wrapped({ value }, EntityType::Url));
 				} else if (isPhoneType) {
-					label->setText(Ui::FormatPhone(value));
+					label->setMarkedText(
+						Fork::PhoneWithSpoiler(Ui::FormatPhone(value)));
 				}
 				label->setSelectable(true);
 				using Request = Ui::FlatLabel::ContextMenuRequest;
@@ -282,10 +285,11 @@ Contact::Contact(
 		}
 		const auto &key = digits.isEmpty() ? number : digits;
 		if (!number.isEmpty() && seen.emplace(key).second) {
-			_phoneLines.emplace_back().setText(
+			_phoneLines.emplace_back().setMarkedText(
 				st::webPageDescriptionStyle,
-				Ui::FormatPhone(number),
-				Ui::WebpageTextTitleOptions());
+				Fork::PhoneWithSpoiler(Ui::FormatPhone(number)),
+				Ui::WebpageTextTitleOptions(),
+				{ .repaint = [=] { this->repaint(); } });
 		}
 	};
 	for (const auto &item : items) {
@@ -567,7 +571,11 @@ void Contact::draw(QPainter &p, const PaintContext &context) const {
 					width() - lineWidth),
 				.availableWidth = lineWidth,
 				.palette = &stm->textPalette,
+				.spoiler = Ui::Text::DefaultSpoilerCache(),
+				.now = context.now,
 				.paused = context.paused,
+				.pausedSpoiler = context.paused
+					|| On(PowerSaving::kChatSpoiler),
 				.selection = selection,
 				.elisionLines = 1,
 				.elisionRemoveFromEnd = endskip,

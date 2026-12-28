@@ -4,12 +4,13 @@ Telegram Desktop {version}, 64-bit Windows.
 
 - Numeric ID of users, groups and channels in the profile, click to copy.
 - A mark for mutual contacts in the contacts list and in the profile.
-- Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Settings > Advanced.
+- Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Settings > Extra features.
 - iOS style message bubbles and menus, in the colors of your theme.
 - Shot: a picture of the selected messages.
 - TurkDownloader: saves all the selected media at once and sends it as one ZIP.
 - Message details, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, forwards count, all recent stickers.
+- All of these options are in one place, Settings > Extra features, with a new one that blurs phone numbers.
 - Updates are downloaded from this repository.
 
 ### Install

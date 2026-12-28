@@ -16,6 +16,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_checked_action.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/popup_menu.h"
+#include "ui/fork_options.h"
 
 #include "styles/style_chat.h" // expandedMenuSeparator.
 #include "styles/style_chat_helpers.h"
@@ -140,7 +141,7 @@ void AddPhoneMenu(not_null<Ui::PopupMenu*> menu, not_null<UserData*> user) {
 void AddPhoneSpoilerMenu(
 		not_null<Ui::PopupMenu*> menu,
 		not_null<UserData*> user) {
-	if (!user->isSelf()) {
+	if (!user->isSelf() || Fork::Enabled(Fork::Option::HidePhones)) {
 		return;
 	}
 	const auto session = &user->session();

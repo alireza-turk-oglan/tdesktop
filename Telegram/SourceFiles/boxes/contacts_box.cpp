@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/round_checkbox.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/popup_menu.h"
+#include "ui/fork_options.h"
 #include "window/window_separate_id.h"
 #include "window/window_session_controller.h"
 
@@ -96,7 +97,9 @@ void SelectableContactRow::paintUserpicOverlay(
 
 QSize SelectableContactRow::rightActionSize() const {
 	const auto user = peer()->asUser();
-	return (user && user->isMutualContact())
+	return (user
+		&& user->isMutualContact()
+		&& Fork::Enabled(Fork::Option::MutualContacts))
 		? st::contactsMutualIcon.size()
 		: QSize();
 }

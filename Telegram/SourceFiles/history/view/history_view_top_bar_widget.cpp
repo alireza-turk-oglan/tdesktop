@@ -59,6 +59,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/popup_menu.h"
 #include "ui/widgets/shadow.h"
 #include "ui/wrap/fade_wrap.h"
+#include "ui/fork_options.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 #include "ui/unread_badge.h"
@@ -143,6 +144,11 @@ TopBarWidget::TopBarWidget(
 	_sendNow->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
 	_delete->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
 	_turkDownload->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
+
+	Fork::Changes(Fork::Option::HidePhones) | rpl::on_next([=] {
+		_titleNameVersion = 0;
+		update();
+	}, lifetime());
 
 	Lang::Updated(
 	) | rpl::on_next([=] {
@@ -383,7 +389,7 @@ bool TopBarWidget::createMenu(
 		return false;
 	}
 	if (withIcons) {
-		_menu = base::make_unique_q<Ui::IosPopupMenu>(this);
+		_menu = Ui::CreateIosPopupMenu(this, st::popupMenuExpandedSeparator);
 	} else {
 		_menu = base::make_unique_q<Ui::PopupMenu>(
 			this,

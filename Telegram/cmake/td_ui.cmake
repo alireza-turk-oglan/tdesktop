@@ -775,6 +775,8 @@ PRIVATE
     ui/color_int_conversion.h
     ui/empty_userpic.cpp
     ui/empty_userpic.h
+    ui/fork_options.cpp
+    ui/fork_options.h
     ui/grouped_layout.cpp
     ui/grouped_layout.h
     ui/grouped_layout_geometry.cpp

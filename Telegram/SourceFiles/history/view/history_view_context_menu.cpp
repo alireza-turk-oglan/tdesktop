@@ -113,6 +113,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/delayed_activation.h"
 #include "ui/dynamic_image.h"
 #include "ui/dynamic_thumbnails.h"
+#include "ui/fork_options.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
 #include "ui/ui_utility.h"
@@ -2093,8 +2094,7 @@ base::unique_qptr<Ui::PopupMenu> FillContextMenu(
 		: QByteArray();
 	const auto hasPollOption = !pollOption.isEmpty() && item;
 
-	auto result = base::unique_qptr<Ui::PopupMenu>(
-		base::make_unique_q<Ui::IosPopupMenu>(list));
+	auto result = Ui::CreateIosPopupMenu(list, st::popupMenuWithIcons);
 
 	// Build the full message menu.
 	FillContextMenuItems(result, list, request, hasPollOption);
@@ -3132,7 +3132,8 @@ void AddMessageInfoActions(
 	const auto itemId = item->fullId();
 	const auto history = item->history();
 	const auto from = item->from();
-	if ((history->peer->isChat() || history->peer->isMegagroup())
+	if (Fork::Enabled(Fork::Option::MessagesFrom)
+		&& (history->peer->isChat() || history->peer->isMegagroup())
 		&& from != history->peer) {
 		const auto text = tr::lng_context_messages_from(
 			tr::now,
@@ -3148,11 +3149,13 @@ void AddMessageInfoActions(
 		controller,
 		history->owner().itemOrItsGroup(item));
 	AddMessageShotAction(menu, controller, { itemId });
-	menu->addAction(tr::lng_context_message_details(tr::now), [=] {
-		if (const auto item = history->owner().message(itemId)) {
-			controller->show(Box(MessageDetailsBox, item));
-		}
-	}, &st::menuIconInfo);
+	if (Fork::Enabled(Fork::Option::MessageDetails)) {
+		menu->addAction(tr::lng_context_message_details(tr::now), [=] {
+			if (const auto item = history->owner().message(itemId)) {
+				controller->show(Box(MessageDetailsBox, item));
+			}
+		}, &st::menuIconInfo);
+	}
 }
 
 void AddSelectRestrictionAction(

@@ -30,6 +30,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/popup_menu.h"
 #include "ui/wrap/vertical_layout.h"
 #include "ui/empty_userpic.h"
+#include "ui/fork_options.h"
 #include "ui/painter.h"
 #include "ui/userpic_view.h"
 #include "ui/vertical_list.h"
@@ -555,7 +556,8 @@ void AddMessageShotAction(
 		not_null<Window::SessionController*> controller,
 		MessageIdsList ids) {
 	const auto session = &controller->session();
-	if (ResolveShotItems(session, ids).empty()) {
+	if (!Fork::Enabled(Fork::Option::MessageShot)
+		|| ResolveShotItems(session, ids).empty()) {
 		return;
 	}
 	menu->addAction(tr::lng_context_message_shot(tr::now), [=] {

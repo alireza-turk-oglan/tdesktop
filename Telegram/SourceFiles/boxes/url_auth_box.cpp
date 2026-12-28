@@ -746,7 +746,9 @@ void RequestUrl(
 										? domain
 										: capitalized(domain))),
 								lt_phone,
-								PhoneValue(currentSession->user()),
+								PhoneWithSpoilerValue(
+									currentSession->user(),
+									PhoneValue(currentSession->user())),
 								tr::rich),
 							.confirmed = confirm(true),
 							.cancelled = confirm(false),

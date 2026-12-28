@@ -1056,6 +1056,7 @@ private:
 	void setupChannelLeavingViewer();
 	void setupPeerNameViewer();
 	void setupUserIsContactViewer();
+	void setupForkOptionsViewer();
 
 	void checkLocalUsersWentOffline();
 
