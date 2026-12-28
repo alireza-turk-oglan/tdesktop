@@ -10,6 +10,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - Message details, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, forwards count, all recent stickers.
 - All of these options are in one place, Settings > Extra features, with a new one that blurs phone numbers.
+- The accounts list in Settings > Info can be collapsed, like in the main menu.
 - Updates are downloaded from this repository.
 
 ### Install

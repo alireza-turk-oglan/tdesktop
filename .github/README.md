@@ -22,6 +22,7 @@ Most of these can be turned on and off in **Settings > Extra features**.
 - **Delete my messages.** Removes all your own messages from a group, after a confirmation.
 - **Search by ID or phone.** The chats search finds people, groups and channels that the app already knows by their numeric ID, and people by phone number if their privacy settings allow it.
 - **Blur phone numbers.** Covers your own number and the numbers of other people in settings, profiles and contact cards with the Telegram spoiler effect. Click a covered number in a profile to see it. It is off by default.
+- **Accounts list in Info.** The list in **Settings > Info** can be collapsed with an arrow, like in the main menu.
 - **Forwards count.** Channel posts show how many times they were forwarded.
 - **More recent stickers.** All the recent stickers that Telegram keeps are shown.
 - **Its own updates.** The app gets its updates from the releases of this repository, not from Telegram, so an update doesn't remove these additions.

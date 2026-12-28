@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_user_privacy.h"
 #include "apiwrap.h"
 #include "base/call_delayed.h"
+#include "base/options.h"
 #include "base/random.h"
 #include "base/unixtime.h"
 #include "boxes/peers/edit_peer_color_box.h"
@@ -46,6 +47,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/boxes/confirm_box.h"
 #include "ui/controls/button_context_menu.h"
 #include "ui/controls/userpic_button.h"
+#include "ui/effects/toggle_arrow.h"
 #include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/menu/menu_add_action_callback_factory.h"
 #include "ui/widgets/buttons.h"
@@ -63,6 +65,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/notifications_manager.h"
 #include "window/window_controller.h"
 #include "window/window_logout_box.h"
+#include "window/window_main_menu.h"
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
 
@@ -71,6 +74,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_menu_icons.h"
 #include "styles/style_settings.h"
 #include "styles/style_window.h"
+#include "styles/style_window_main_menu.h"
 
 #include <QtCore/QBuffer>
 #include <QtGui/QGuiApplication>
@@ -96,6 +100,12 @@ struct InformationHighlightTargets {
 
 constexpr auto kSaveBioTimeout = 1000;
 constexpr auto kPlayStatusLimit = 2;
+
+base::options::toggle OptionInfoAccountsShown({
+	.id = "fork-info-accounts-shown",
+	.name = "Show accounts list in Info",
+	.defaultValue = true,
+});
 
 class ComposedBadge final : public Ui::RpWidget {
 public:
@@ -803,13 +813,119 @@ void SetupBio(
 	Ui::AddDividerText(container, tr::lng_settings_about_bio());
 }
 
+void SetupAccountsToggle(
+		not_null<Ui::SettingsButton*> button,
+		not_null<Window::SessionController*> controller,
+		rpl::producer<bool> shown) {
+	const auto right = Badge::AddRight(button);
+	right->show();
+	const auto badge = Badge::CreateUnread(right, rpl::combine(
+		Window::OtherAccountsUnreadState(&controller->session().account()),
+		rpl::duplicate(shown)
+	) | rpl::map([](const Window::OthersUnreadState &state, bool shown) {
+		return Badge::UnreadBadge{
+			.count = (shown || state.allMuted) ? 0 : state.count,
+		};
+	}));
+
+	struct State {
+		Ui::Animations::Simple animation;
+		bool shown = false;
+	};
+	const auto arrow = Ui::CreateChild<Ui::RpWidget>(right.get());
+	const auto state = arrow->lifetime().make_state<State>();
+	const auto side = 2 * (st::mainMenuToggleSize
+		+ st::mainMenuToggleFourStrokes);
+	arrow->setAttribute(Qt::WA_TransparentForMouseEvents);
+	arrow->show();
+	arrow->resize(side, side);
+	arrow->paintRequest(
+	) | rpl::on_next([=] {
+		auto p = QPainter(arrow);
+		auto hq = PainterHighQualityEnabler(p);
+		p.fillPath(
+			Ui::ToggleUpDownArrowPath(
+				side / 2.,
+				side / 2.,
+				st::mainMenuToggleSize,
+				st::mainMenuToggleFourStrokes,
+				state->animation.value(state->shown ? 1. : 0.)),
+			st::windowSubTextFg);
+	}, arrow->lifetime());
+
+	std::move(
+		shown
+	) | rpl::on_next([=](bool shown) {
+		if (state->shown == shown) {
+			return;
+		}
+		state->shown = shown;
+		state->animation.start(
+			[=] { arrow->update(); },
+			shown ? 0. : 1.,
+			shown ? 1. : 0.,
+			st::slideWrapDuration);
+	}, arrow->lifetime());
+	state->animation.stop();
+
+	rpl::combine(
+		badge->sizeValue(),
+		badge->shownValue()
+	) | rpl::on_next([=](QSize size, bool shown) {
+		const auto left = shown
+			? (size.width() + st::mainMenuToggleSize)
+			: 0;
+		const auto height = std::max(size.height(), side);
+		right->resize(left + side, height);
+		badge->move(0, (height - size.height()) / 2);
+		arrow->move(left, (height - side) / 2);
+	}, right->lifetime());
+}
+
 void SetupAccountsWrap(
 		not_null<Ui::VerticalLayout*> container,
 		not_null<Window::SessionController*> controller,
 		InformationHighlightTargets *targets) {
 	Ui::AddSkip(container);
 
-	auto events = SetupAccounts(container, controller);
+	const auto shown = container->lifetime().make_state<rpl::variable<bool>>(
+		OptionInfoAccountsShown.value()
+			|| (controller->highlightControlId() == u"edit/add-account"_q));
+	auto many = rpl::single(rpl::empty) | rpl::then(
+		Core::App().domain().accountsChanges()
+	) | rpl::map([] {
+		return Core::App().domain().accounts().size() > 1;
+	}) | rpl::distinct_until_changed();
+
+	const auto toggle = container->add(
+		object_ptr<Ui::SlideWrap<Ui::SettingsButton>>(
+			container,
+			CreateButtonWithIcon(
+				container,
+				tr::lng_settings_notify_all(),
+				st::settingsButton,
+				{ &st::menuIconGroups })));
+	SetupAccountsToggle(toggle->entity(), controller, shown->value());
+	toggle->entity()->setClickedCallback([=] {
+		const auto now = !shown->current();
+		*shown = now;
+		OptionInfoAccountsShown.set(now);
+	});
+	toggle->toggleOn(rpl::duplicate(many));
+	toggle->finishAnimating();
+
+	const auto accounts = container->add(
+		object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+			container,
+			object_ptr<Ui::VerticalLayout>(container)));
+	auto events = SetupAccounts(accounts->entity(), controller);
+	accounts->toggleOn(rpl::combine(
+		shown->value(),
+		std::move(many)
+	) | rpl::map([](bool shown, bool many) {
+		return shown || !many;
+	}));
+	accounts->finishAnimating();
 	if (targets) {
 		targets->addAccount = events.addAccountButton;
 	}
