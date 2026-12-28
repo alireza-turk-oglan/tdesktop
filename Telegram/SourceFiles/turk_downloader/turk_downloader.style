@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 using "ui/basic.style";
 
 using "info/info.style";
+using "ui/chat/chat.style";
 
 turkDownloaderLine: 4px;
 turkDownloaderRow: 32px;
@@ -15,7 +16,8 @@ turkDownloaderSkip: 12px;
 
 turkDownloaderPageHeight: 480px;
 turkDownloaderPageRow: 56px;
-turkDownloaderPageIcon: 40px;
+turkDownloaderPageIcon: historyReplyPreview;
+turkDownloaderPageAction: 40px;
 turkDownloaderPageLine: 2px;
 turkDownloaderPageEmpty: 240px;
 turkDownloaderPageChat: 160px;
