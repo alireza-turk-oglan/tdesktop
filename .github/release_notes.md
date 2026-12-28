@@ -8,6 +8,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - Copy part of text: opens a message, caption or formatted message in a window to copy any part of it, with English digits.
 - Shot: a picture of the selected messages.
 - Tg Downloader: saves all the selected media at once and sends it as one ZIP.
+- Tg Downloader page in the main menu: the downloaded files and the queue, with filters by type and by chat.
 - Tg Downloader downloads the new version if a message is edited meanwhile, and retries failed files.
 - Message details with the raw JSON, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, also with Find by ID in the main menu, forwards count, all recent stickers.

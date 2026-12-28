@@ -2992,6 +2992,8 @@ PRIVATE
     tray.h
     turk_downloader/turk_downloader.cpp
     turk_downloader/turk_downloader.h
+    turk_downloader/turk_downloader_page.cpp
+    turk_downloader/turk_downloader_page.h
 )
 
 if (APPLE)
