@@ -51,7 +51,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_chat.h"
 #include "settings/sections/settings_credits.h"
 #include "settings/sections/settings_folders.h"
-#include "settings/sections/settings_fork.h"
 #include "settings/sections/settings_information.h"
 #include "settings/sections/settings_notifications.h"
 #include "settings/sections/settings_premium.h"
@@ -441,13 +440,6 @@ void BuildSectionButtons(SectionBuilder &builder) {
 		.targetSection = AdvancedId(),
 		.icon = { &st::menuIconManage },
 		.keywords = { u"performance"_q, u"proxy"_q, u"experimental"_q },
-	});
-
-	builder.addSectionButton({
-		.title = tr::lng_settings_fork(),
-		.targetSection = ForkId(),
-		.icon = { &st::menuIconCustomize },
-		.keywords = { u"fork"_q, u"options"_q, u"features"_q },
 	});
 
 	builder.addSectionButton({

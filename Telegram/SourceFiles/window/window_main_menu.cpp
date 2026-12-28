@@ -39,6 +39,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session_settings.h"
 #include "settings/sections/settings_advanced.h"
 #include "settings/sections/settings_calls.h"
+#include "settings/sections/settings_fork.h"
 #include "settings/sections/settings_information.h"
 #include "settings/settings_common.h"
 #include "storage/localstorage.h"
@@ -854,6 +855,12 @@ void MainMenu::setupMenu() {
 		{ &st::menuIconSettings }
 	)->setClickedCallback([=] {
 		controller->showSettings();
+	});
+	addAction(
+		tr::lng_settings_fork(),
+		{ &st::menuIconCustomize }
+	)->setClickedCallback([=] {
+		controller->showSettings(ForkId());
 	});
 
 	_nightThemeToggle = addAction(

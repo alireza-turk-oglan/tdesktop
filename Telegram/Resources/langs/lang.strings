@@ -957,7 +957,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_find_by_id_bad" = "This is neither a numeric ID nor a phone number.";
 "lng_find_by_id_unknown" = "Not found. Telegram opens an ID only if the app has already seen its owner. Open a chat or a group where they are, then try again.";
 "lng_find_by_id_no_phone" = "Not found. This number isn't on Telegram, or its owner doesn't let others find them by number.";
-"lng_settings_fork" = "Extra features";
+"lng_settings_fork" = "Tg Settings";
 "lng_settings_fork_privacy" = "Privacy";
 "lng_settings_fork_hide_phones" = "Blur phone numbers";
 "lng_settings_fork_hide_phones_about" = "Covers your own number and the numbers of other people in settings, profiles and contact cards. Click a covered number in a profile to see it.";
