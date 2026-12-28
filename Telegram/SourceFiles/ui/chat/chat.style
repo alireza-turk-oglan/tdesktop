@@ -625,6 +625,14 @@ popupMenuExpandedSeparator: PopupMenu(popupMenuWithIcons) {
 	}
 }
 
+messageDetailsMenu: PopupMenu(popupMenuWithIcons) {
+	menu: Menu(menuWithIcons) {
+		itemRightSkip: 24px;
+		widthMax: 480px;
+	}
+}
+messageDetailsValueWidth: 220px;
+
 menuTimecodeFont: font(7px semibold);
 
 whoReadMenu: PopupMenu(popupMenuExpandedSeparator) {
