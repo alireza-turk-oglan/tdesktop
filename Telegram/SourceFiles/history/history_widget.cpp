@@ -9326,7 +9326,8 @@ bool HistoryWidget::holdListReveal() {
 				const auto item = view->data();
 				if (const auto peer = HistoryView::FirstRevealWaitPeer(item)) {
 					waitFor.emplace(peer);
-				} else if (item->hasHiddenLinks() && !item->hideLinks()) {
+				} else if (item->hasHiddenLinks()
+					&& !item->history()->peer->hideLinks()) {
 					stale = true;
 				}
 			}

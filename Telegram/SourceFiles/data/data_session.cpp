@@ -2035,6 +2035,18 @@ void Session::setupForkOptionsViewer() {
 		}
 	}, _lifetime);
 
+	Fork::Changes(Fork::Option::StrangerLinks) | rpl::on_next([=] {
+		auto items = std::vector<not_null<const HistoryItem*>>();
+		for (const auto &[item, views] : _views) {
+			if (!item->out() && item->history()->peer->hideLinks()) {
+				items.push_back(item);
+			}
+		}
+		for (const auto &item : items) {
+			requestItemViewRefresh(item);
+		}
+	}, _lifetime);
+
 	Fork::Changes(Fork::Option::ForwardsCount) | rpl::on_next([=] {
 		auto affected = std::vector<base::weak_ptr<ViewElement>>();
 		for (const auto &[item, views] : _views) {

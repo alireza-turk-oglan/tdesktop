@@ -175,6 +175,12 @@ void BuildMessages(SectionBuilder &builder) {
 		tr::lng_settings_fork_no_link_previews(),
 		Option::NoLinkPreviews,
 		{ u"url"_q, u"webpage"_q });
+	AddToggle(
+		builder,
+		u"fork/stranger_links"_q,
+		tr::lng_settings_fork_stranger_links(),
+		Option::StrangerLinks,
+		{ u"url"_q, u"unknown"_q, u"spam"_q });
 	auto &stickers = base::options::lookup<bool>(
 		ChatHelpers::kOptionUnlimitedRecentStickers);
 	AddToggle(

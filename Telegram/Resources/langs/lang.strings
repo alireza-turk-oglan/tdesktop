@@ -972,6 +972,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_fork_forwards_count" = "Forwards count on channel posts";
 "lng_settings_fork_high_quality_voice" = "High quality voice messages";
 "lng_settings_fork_no_link_previews" = "Send links without a preview";
+"lng_settings_fork_stranger_links" = "Clickable links from strangers";
 "lng_settings_fork_recent_stickers" = "Show all recent stickers";
 "lng_settings_fork_profiles" = "Profiles and contacts";
 "lng_settings_fork_peer_ids" = "Numeric ID in profiles";

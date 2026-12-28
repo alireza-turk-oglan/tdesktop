@@ -79,6 +79,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/file_upload.h"
 #include "storage/storage_shared_media.h"
 #include "tgw/tgw_media.h"
+#include "ui/fork_options.h"
 #include "ui/text/format_values.h"
 #include "ui/text/text_isolated_emoji.h"
 #include "ui/text/text_utilities.h"
@@ -2298,7 +2299,9 @@ UserData *HistoryItem::getMessageBot() const {
 }
 
 bool HistoryItem::hideLinks() const {
-	return !out() && history()->peer->hideLinks();
+	return !out()
+		&& history()->peer->hideLinks()
+		&& !Fork::Enabled(Fork::Option::StrangerLinks);
 }
 
 bool HistoryItem::hideInlineKeyboard() const {
@@ -2307,7 +2310,10 @@ bool HistoryItem::hideInlineKeyboard() const {
 	// Only the client sets these flags, for its own Accept / Decline rows.
 	const auto clientControls = Flag::SuggestionAccept
 		| Flag::SuggestionDecline;
-	if (!markup || (markup->data.flags & clientControls) || !hideLinks()) {
+	if (!markup
+		|| (markup->data.flags & clientControls)
+		|| out()
+		|| !history()->peer->hideLinks()) {
 		return false;
 	}
 	if (const auto user = history()->peer->asUser()) {
