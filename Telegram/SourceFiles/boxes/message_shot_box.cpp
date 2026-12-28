@@ -16,6 +16,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history.h"
 #include "history/history_item.h"
 #include "history/history_item_components.h"
+#include "history/history_item_saving.h"
 #include "history/view/history_view_context_menu.h"
 #include "history/view/history_view_element.h"
 #include "lang/lang_keys.h"
@@ -60,13 +61,9 @@ struct ShotOptions {
 };
 
 [[nodiscard]] bool CanShotItem(not_null<HistoryItem*> item) {
-	return item->isRegular()
-		&& !item->isService()
+	return !item->isService()
 		&& !item->isSponsored()
-		&& !item->forbidsForward()
-		&& !item->forbidsSaving()
-		&& !HistoryView::ItemHasTtl(item)
-		&& item->history()->peer->allowsForwarding();
+		&& AllowsContentSaving(item);
 }
 
 [[nodiscard]] HistoryItemsList ResolveShotItems(
