@@ -260,7 +260,7 @@ This atlas divides Telegram Desktop's sources into named areas, ordered from fou
 
 ### turk-downloader — batch downloads of messages media
 - Paths: `SourceFiles/turk_downloader/`
-- The fork's TurkDownloader: checking which messages it may save, downloading their media to the folder of the day and the box that sends them as a ZIP. Other areas only call `TurkDownloader::` functions from `turk_downloader.h`; it must not own the menus and bars that show its button, nor writing the archive (`storage/transfer`).
+- The fork's TurkDownloader: checking which messages it may save, downloading their media to the folder of the day, the box that sends them as a ZIP and the page with the downloaded files and the queue (`turk_downloader_page`). Other areas only call `TurkDownloader::` functions from `turk_downloader.h`; it must not own the menus and bars that show its button, nor writing the archive (`storage/transfer`).
 
 ### sending — preparing outgoing content
 - Paths: `SourceFiles/boxes/send_files_box*`, `SourceFiles/boxes/send_gif_with_caption_box*`, `SourceFiles/boxes/edit_caption_box*`, `SourceFiles/boxes/message_video_edit*`, `SourceFiles/boxes/music_attach_box*`, `SourceFiles/boxes/share_box*`, `SourceFiles/ui/chat/attach/`

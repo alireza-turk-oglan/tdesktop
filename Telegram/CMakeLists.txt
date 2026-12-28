@@ -910,6 +910,8 @@ PRIVATE
     data/data_message_reactions.cpp
     data/data_message_reactions.h
     data/data_msg_id.h
+    data/data_message_api_fields.cpp
+    data/data_message_api_fields.h
     data/data_own_phone.cpp
     data/data_own_phone.h
     data/data_peer.cpp
@@ -2346,6 +2348,8 @@ PRIVATE
     storage/storage_shared_media.h
     storage/storage_sparse_ids_list.cpp
     storage/storage_sparse_ids_list.h
+    storage/storage_transfer_limits.cpp
+    storage/storage_transfer_limits.h
     storage/storage_user_photos.cpp
     storage/storage_user_photos.h
     storage/streamed_file_downloader.cpp
@@ -2992,6 +2996,8 @@ PRIVATE
     tray.h
     turk_downloader/turk_downloader.cpp
     turk_downloader/turk_downloader.h
+    turk_downloader/turk_downloader_page.cpp
+    turk_downloader/turk_downloader_page.h
 )
 
 if (APPLE)

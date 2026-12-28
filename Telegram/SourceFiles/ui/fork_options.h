@@ -22,6 +22,7 @@ enum class Option {
 	MutualContacts,
 	HighQualityVoice,
 	NoLinkPreviews,
+	FastTransfers,
 };
 
 [[nodiscard]] bool Enabled(Option option);

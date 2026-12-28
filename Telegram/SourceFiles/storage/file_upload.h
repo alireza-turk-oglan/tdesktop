@@ -195,6 +195,7 @@ private:
 	base::flat_map<mtpRequestId, Request> _requests;
 	std::vector<int> _sentPerDcIndex;
 	int _activeDcIndicesCount = 0;
+	bool _dcIndexRemoved = false;
 
 	// Fast requests since the latest dc index addition.
 	base::flat_set<uchar> _dcIndicesWithFastRequests;

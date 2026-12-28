@@ -77,6 +77,7 @@ struct Entry {
 	crl::time retryAt = 0;
 	int retries = 0;
 	int version = 0;
+	bool listed = false; // Will be added to the downloads by the manager.
 };
 
 [[nodiscard]] bool SavingAllowed(not_null<const HistoryItem*> item) {
@@ -413,6 +414,7 @@ void Batch::restart(Entry &entry, not_null<HistoryItem*> item) {
 	entry.state = EntryState::Waiting;
 	entry.retryAt = 0;
 	entry.retries = 0;
+	entry.listed = false;
 	++entry.version;
 }
 
@@ -463,6 +465,7 @@ void Batch::checkDocument(Entry &entry) {
 		return;
 	}
 	entry.state = EntryState::Loading;
+	entry.listed = false;
 	document->save(entry.itemId, target);
 	if (document->loading() && !document->loadingFilePath().isEmpty()) {
 		if (const auto item = _session->data().message(entry.itemId)) {
@@ -470,12 +473,14 @@ void Batch::checkDocument(Entry &entry) {
 				.item = item,
 				.document = document,
 			});
+			entry.listed = true;
 		}
 	}
 }
 
 void Batch::copyFrom(Entry &entry, const QString &path) {
 	entry.state = EntryState::Copying;
+	entry.listed = false;
 	const auto index = int(&entry - _entries.data());
 	const auto version = entry.version;
 	const auto target = this->path(entry);
@@ -516,6 +521,15 @@ void Batch::done(Entry &entry) {
 				base::unixtime::parse(entry.date),
 				QFileDevice::FileModificationTime);
 		}
+	}
+	const auto item = _session->data().message(entry.itemId);
+	if (item && !entry.listed) {
+		auto &manager = Core::App().downloadManager();
+		manager.addLoaded({
+			.item = item,
+			.document = entry.document,
+			.photo = entry.photo,
+		}, path(entry), manager.computeNextStartDate());
 	}
 }
 
