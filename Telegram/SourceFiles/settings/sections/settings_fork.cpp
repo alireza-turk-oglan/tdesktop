@@ -104,6 +104,19 @@ void BuildCalendar(SectionBuilder &builder) {
 	builder.addDividerText(tr::lng_settings_fork_date_about());
 }
 
+void BuildTransfers(SectionBuilder &builder) {
+	builder.addSkip();
+	builder.addSubsectionTitle(tr::lng_settings_fork_transfers());
+	AddToggle(
+		builder,
+		u"fork/fast_transfers"_q,
+		tr::lng_settings_fork_fast_transfers(),
+		Option::FastTransfers,
+		{ u"speed"_q, u"boost"_q, u"network"_q });
+	builder.addSkip();
+	builder.addDividerText(tr::lng_settings_fork_fast_transfers_about());
+}
+
 void BuildMenus(SectionBuilder &builder) {
 	builder.addSkip();
 	builder.addSubsectionTitle(tr::lng_settings_fork_menus());
@@ -218,6 +231,7 @@ const auto kMeta = BuildHelper({
 }, [](SectionBuilder &builder) {
 	BuildPrivacy(builder);
 	BuildCalendar(builder);
+	BuildTransfers(builder);
 	BuildMenus(builder);
 	BuildMessages(builder);
 	BuildProfiles(builder);
