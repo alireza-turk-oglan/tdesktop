@@ -85,14 +85,14 @@ struct Entry {
 		|| media->webpage()
 		|| item->isService()
 		|| item->isSponsored()
-		|| !AllowsContentSaving(item)
+		// || !AllowsContentSaving(item)
 		|| !item->computeUnavailableReason().isEmpty()) {
 		return false;
 	} else if (const auto photo = media->photo()) {
 		return !photo->isNull();
 	}
 	const auto document = media->document();
-	return document && !document->isNull() && !document->forbidsFileSave();
+	return document && !document->isNull(); // && !document->forbidsFileSave()
 }
 
 [[nodiscard]] QString DateText(QDate date) {
