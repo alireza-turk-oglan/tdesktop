@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "ui/fork_options.h"
 
 namespace HistoryView::Controls {
 namespace {
@@ -455,6 +456,11 @@ void WebpageProcessor::checkPreview() {
 		_draft.removed = false;
 		return;
 	} else if (_draft.manual) {
+		return;
+	} else if (!_parsedLinks.empty()
+		&& !_draft.id
+		&& Fork::Enabled(Fork::Option::NoLinkPreviews)) {
+		apply({ .removed = true });
 		return;
 	} else if (_links == _parsedLinks) {
 		return;

@@ -144,6 +144,18 @@ void BuildMessages(SectionBuilder &builder) {
 		tr::lng_settings_fork_forwards_count(),
 		Option::ForwardsCount,
 		{ u"channel"_q, u"views"_q });
+	AddToggle(
+		builder,
+		u"fork/high_quality_voice"_q,
+		tr::lng_settings_fork_high_quality_voice(),
+		Option::HighQualityVoice,
+		{ u"audio"_q, u"bitrate"_q, u"record"_q });
+	AddToggle(
+		builder,
+		u"fork/no_link_previews"_q,
+		tr::lng_settings_fork_no_link_previews(),
+		Option::NoLinkPreviews,
+		{ u"url"_q, u"webpage"_q });
 	auto &stickers = base::options::lookup<bool>(
 		ChatHelpers::kOptionUnlimitedRecentStickers);
 	AddToggle(

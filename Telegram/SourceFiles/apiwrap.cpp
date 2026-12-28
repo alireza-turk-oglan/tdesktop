@@ -114,6 +114,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/controls/ton_common.h"
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
+#include "ui/fork_options.h"
 #include "ui/item_text_options.h"
 #include "window/notifications_manager.h"
 #include "window/window_controller.h"
@@ -5119,6 +5120,10 @@ void ApiWrap::sendMessage(
 	action.generateLocal = true;
 	if (!commandOnly) {
 		sendAction(action);
+	}
+	if (message.webPage.url.isEmpty()
+		&& Fork::Enabled(Fork::Option::NoLinkPreviews)) {
+		message.webPage.removed = true;
 	}
 	const auto clearCloudDraft = action.clearDraft && !commandOnly;
 	const auto draftTopicRootId = action.replyTo.topicRootId;
