@@ -10,7 +10,7 @@ Telegram Desktop {version}, 64-bit Windows.
 - Tg Downloader: saves all the selected media at once and sends it as one ZIP.
 - Tg Downloader page in the main menu: the downloaded files and the queue, with filters by type and by chat.
 - Tg Downloader downloads the new version if a message is edited meanwhile, and retries failed files.
-- Message details with the raw JSON, messages of one person in a group, deleting all your own messages from a group.
+- Message details with the raw JSON and the values of both the Telegram API and the Bot API, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, also with Find by ID in the main menu, forwards count, all recent stickers.
 - Voice messages are recorded in high quality, 256 kbps instead of 32.
 - Links can be sent without a preview, turn it on in Tg Settings.

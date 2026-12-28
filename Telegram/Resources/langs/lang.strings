@@ -2048,6 +2048,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_message_details_media" = "File";
 "lng_message_details_group" = "Group";
 "lng_message_details_channel" = "Channel";
+"lng_message_details_telegram_api" = "Telegram API";
+"lng_message_details_bot_api" = "Bot API";
+"lng_message_details_bot_only" = "Different for each bot";
 "lng_message_details_copy_all" = "Copy all";
 "lng_message_details_json" = "Raw JSON";
 "lng_message_json_copy" = "Copy";
