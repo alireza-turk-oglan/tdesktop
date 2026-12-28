@@ -1261,6 +1261,53 @@ void ExpectKindCase(
 	return expect.result();
 }
 
+[[nodiscard]] QString PageDirection() {
+	const auto persian = u"\u0633\u0644\u0627\u0645"_q;
+	const auto english = u"Telegram, Instagram @username"_q;
+	const auto link = u"https://t.me/username"_q;
+	auto expect = Expect();
+	const auto check = [&](
+			const QString &what,
+			std::vector<RichPage::Block> blocks,
+			bool expected) {
+		expect.flag(
+			what,
+			DetermineRichPageRtl(MakePage(std::move(blocks))),
+			expected);
+	};
+	check(u"persian"_q, { ParagraphBlock(persian) }, true);
+	check(u"english"_q, { ParagraphBlock(english) }, false);
+	check(
+		u"persian, then english"_q,
+		{ ParagraphBlock(persian), ParagraphBlock(english) },
+		false);
+	check(
+		u"persian, then a link on its own line"_q,
+		{ ParagraphBlock(persian + u"\n"_q + link) },
+		false);
+	check(
+		u"persian with a link in the line"_q,
+		{ ParagraphBlock(persian + u": "_q + link) },
+		true);
+	check(
+		u"persian, then digits"_q,
+		{ ParagraphBlock(persian), ParagraphBlock(u"123"_q) },
+		true);
+	check(
+		u"persian, then code"_q,
+		{ ParagraphBlock(persian), MakeBlock(BlockKind::Code, english) },
+		true);
+	check(
+		u"persian, english and a list"_q,
+		{
+			ParagraphBlock(persian),
+			ParagraphBlock(english),
+			{ .kind = BlockKind::List, .listItems = { MakeItem(persian) } },
+		},
+		true);
+	return expect.result();
+}
+
 } // namespace
 
 RichPage::RichText MakeText(const QString &text) {
@@ -1474,6 +1521,7 @@ std::vector<Check> LayoutChecks() {
 		{ u"layout.display-math"_q, DisplayMath },
 		{ u"layout.max-right"_q, MaxRight },
 		{ u"layout.kind-inventory"_q, KindInventory },
+		{ u"layout.page-direction"_q, PageDirection },
 	};
 }
 
