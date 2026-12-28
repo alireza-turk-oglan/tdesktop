@@ -380,9 +380,20 @@ MainMenu::MainMenu(
 			st::mainMenuVersionLabel)
 		: nullptr;
 	if (fork) {
-		fork->setMarkedText(tr::link(
+		auto text = tr::link(
 			Core::ForkRepositoryName(),
-			Core::ForkRepositoryUrl()));
+			Core::ForkRepositoryUrl());
+		// Local builds have no build number.
+		if (Core::CanaryBuildCounter > 0) {
+			text.append(QChar(' '))
+				.append(QChar(8211))
+				.append(QChar(' '))
+				.append(tr::lng_menu_fork_build(
+					tr::now,
+					lt_number,
+					QString::number(Core::CanaryBuildCounter)));
+		}
+		fork->setMarkedText(text);
 		fork->setLinksTrusted();
 	}
 
