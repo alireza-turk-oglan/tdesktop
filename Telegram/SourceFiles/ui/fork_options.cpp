@@ -36,7 +36,7 @@ Toggle OptionMessagesFrom({
 });
 Toggle OptionTurkDownloader({
 	.id = "fork-turk-downloader",
-	.name = "TurkDownloader",
+	.name = "Tg Downloader",
 	.defaultValue = true,
 });
 Toggle OptionForwardsCount({
@@ -59,6 +59,15 @@ Toggle OptionMutualContacts({
 	.name = "Mark mutual contacts",
 	.defaultValue = true,
 });
+Toggle OptionHighQualityVoice({
+	.id = "fork-high-quality-voice",
+	.name = "High quality voice messages",
+	.defaultValue = true,
+});
+Toggle OptionNoLinkPreviews({
+	.id = "fork-no-link-previews",
+	.name = "Send links without a preview",
+});
 
 [[nodiscard]] Toggle &Lookup(Option option) {
 	switch (option) {
@@ -71,6 +80,8 @@ Toggle OptionMutualContacts({
 	case Option::PeerIds: return OptionPeerIds;
 	case Option::FindById: return OptionFindById;
 	case Option::MutualContacts: return OptionMutualContacts;
+	case Option::HighQualityVoice: return OptionHighQualityVoice;
+	case Option::NoLinkPreviews: return OptionNoLinkPreviews;
 	}
 	Unexpected("Option in Fork::Lookup.");
 }

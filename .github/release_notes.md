@@ -6,13 +6,16 @@ Telegram Desktop {version}, 64-bit Windows.
 - A mark for mutual contacts in the contacts list and in the profile.
 - Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Tg Settings.
 - Shot: a picture of the selected messages.
-- TurkDownloader: saves all the selected media at once and sends it as one ZIP.
-- TurkDownloader downloads the new version if a message is edited meanwhile, and retries failed files.
+- Tg Downloader: saves all the selected media at once and sends it as one ZIP.
+- Tg Downloader downloads the new version if a message is edited meanwhile, and retries failed files.
 - Message details with the raw JSON, messages of one person in a group, deleting all your own messages from a group.
 - Search by numeric ID and phone number, also with Find by ID in the main menu, forwards count, all recent stickers.
+- Voice messages are recorded in high quality, 256 kbps instead of 32.
+- Links can be sent without a preview, turn it on in Tg Settings.
 - The build number of the fork in the main menu.
 - All of these options are in one place, Tg Settings in the main menu, with a new one that blurs phone numbers.
 - The accounts list in Settings > Info can be collapsed, like in the main menu.
+- View-once and timed photos are marked as viewed only after the full photo is loaded, so they shouldn't stay blurred.
 - Updates are downloaded from this repository.
 
 ### Install

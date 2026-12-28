@@ -1410,6 +1410,12 @@ void OverlayWidget::markTimedMediaRead() {
 	const auto item = _message;
 	if (!item || !item->isTtlCoveredMedia()) {
 		return;
+	}
+	const auto photo = item->media()->photo();
+	if (photo
+		&& !photo->hasVideo()
+		&& (_photo != photo || !_photoMedia->loaded())) {
+		return; // The server may refuse the file after it is marked read.
 	} else if (item->isIncomingUnreadMedia()) {
 		item->history()->session().api().markContentsRead(item);
 	}
@@ -1417,7 +1423,7 @@ void OverlayWidget::markTimedMediaRead() {
 
 void OverlayWidget::checkSingleViewMediaBurn() {
 	const auto item = _message;
-	if (!item || item->out()) {
+	if (!item || item->out() || item->isIncomingUnreadMedia()) {
 		return;
 	}
 	const auto media = item->media();
@@ -3282,6 +3288,9 @@ void OverlayWidget::assignMediaPointer(not_null<PhotoData*> photo) {
 		_photoMedia = _photo->createMediaView();
 		_photoMedia->wanted(Data::PhotoSize::Small, fileOrigin());
 		if (!_photo->hasVideo() || _photo->videoPlaybackFailed()) {
+			if (_message && _message->isTtlCoveredMedia()) {
+				_photo->clearFailed(Data::PhotoSize::Large);
+			}
 			_photo->load(fileOrigin(), LoadFromCloudOrLocal, true);
 		}
 	}
@@ -4982,6 +4991,7 @@ void OverlayWidget::displayPhoto(
 	_fullScreenVideo = false;
 	const auto photoChanged = (_photo != photo);
 	assignMediaPointer(photo);
+	markTimedMediaRead();
 	_rotation = _photo->owner().mediaRotation().get(_photo);
 	_radial.stop();
 	if (photoChanged) {
@@ -8376,6 +8386,7 @@ void OverlayWidget::setSession(not_null<Main::Session*> session) {
 	session->downloaderTaskFinished(
 	) | rpl::on_next([=] {
 		if (!isHidden()) {
+			markTimedMediaRead();
 			updateControls();
 			checkForSaveLoaded();
 		}
