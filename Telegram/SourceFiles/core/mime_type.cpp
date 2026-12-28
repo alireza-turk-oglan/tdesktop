@@ -201,6 +201,9 @@ std::shared_ptr<QMimeData> ShareMimeMediaData(
 		result->setData(u"application/x-td-use-jpeg"_q, "1");
 		result->setData(u"image/jpeg"_q, original->data(u"image/jpeg"_q));
 	}
+	if (original->hasFormat(u"application/x-td-send-as-archive"_q)) {
+		result->setData(u"application/x-td-send-as-archive"_q, "1");
+	}
 	if (auto list = ReadMimeUrls(original); !list.isEmpty()) {
 		result->setUrls(std::move(list));
 	}

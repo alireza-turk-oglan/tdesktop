@@ -98,18 +98,23 @@ struct Entry {
 	return document && !document->isNull() && !document->forbidsFileSave();
 }
 
+[[nodiscard]] QString DateText(QDate date) {
+	const auto day = Lang::ToCalendar(date);
+	return u"%1-%2-%3"_q
+		.arg(day.year, 4, 10, QChar('0'))
+		.arg(day.month, 2, 10, QChar('0'))
+		.arg(day.day, 2, 10, QChar('0'));
+}
+
 [[nodiscard]] QString DatedName(
 		const QString &prefix,
 		TimeId date,
 		const QString &extension) {
 	const auto parsed = base::unixtime::parse(date);
-	const auto day = Lang::ToCalendar(parsed.date());
 	return prefix
-		+ u"_%1-%2-%3_"_q
-			.arg(day.year, 4, 10, QChar('0'))
-			.arg(day.month, 2, 10, QChar('0'))
-			.arg(day.day, 2, 10, QChar('0'))
-		+ parsed.toString(u"HH-mm-ss"_q)
+		+ '_'
+		+ DateText(parsed.date())
+		+ parsed.toString(u"_HH-mm-ss"_q)
 		+ extension;
 }
 
@@ -137,14 +142,51 @@ struct Entry {
 	return DatedName(prefix, date, extension);
 }
 
-[[nodiscard]] QString UniqueName(
-		base::flat_set<QString> &used,
-		const QString &name) {
+// Several batches can save to the folder of one day at the same time.
+class UsedNames final {
+public:
+	explicit UsedNames(const QString &folder) : _folder(folder) {
+	}
+	~UsedNames();
+
+	[[nodiscard]] QString add(const QString &name);
+
+private:
+	[[nodiscard]] static base::flat_set<QString> &All();
+	[[nodiscard]] bool take(const QString &name);
+
+	const QString _folder;
+	std::vector<QString> _taken;
+
+};
+
+UsedNames::~UsedNames() {
+	for (const auto &path : _taken) {
+		All().remove(path);
+	}
+}
+
+base::flat_set<QString> &UsedNames::All() {
+	static auto result = base::flat_set<QString>();
+	return result;
+}
+
+bool UsedNames::take(const QString &name) {
+	const auto path = _folder + name;
+	const auto key = path.toCaseFolded();
+	if (QFileInfo::exists(path) || !All().emplace(key).second) {
+		return false;
+	}
+	_taken.push_back(key);
+	return true;
+}
+
+QString UsedNames::add(const QString &name) {
 	const auto dot = name.lastIndexOf('.');
 	const auto base = (dot > 0) ? name.left(dot) : name;
 	const auto extension = (dot > 0) ? name.mid(dot) : QString();
 	auto result = name;
-	for (auto i = 2; !used.emplace(result.toCaseFolded()).second; ++i) {
+	for (auto i = 2; !take(result); ++i) {
 		result = base + u" (%1)"_q.arg(i) + extension;
 	}
 	return result;
@@ -153,12 +195,12 @@ struct Entry {
 void FillMedia(
 		Entry &entry,
 		not_null<HistoryItem*> item,
-		base::flat_set<QString> &used) {
+		UsedNames &used) {
 	const auto photo = item->media()->photo();
 	const auto document = photo ? nullptr : item->media()->document();
 	entry.photo = photo;
 	entry.document = document;
-	entry.name = UniqueName(used, photo
+	entry.name = used.add(photo
 		? DatedName(u"photo"_q, item->date(), u".jpg"_q)
 		: DocumentName(document, item->date()));
 	entry.size = photo
@@ -169,7 +211,7 @@ void FillMedia(
 [[nodiscard]] std::vector<Entry> CollectEntries(
 		not_null<Main::Session*> session,
 		const MessageIdsList &ids,
-		base::flat_set<QString> &used) {
+		UsedNames &used) {
 	auto items = HistoryItemsList();
 	for (const auto &id : ids) {
 		const auto item = session->data().message(id);
@@ -208,16 +250,10 @@ void FillMedia(
 		: path;
 }
 
-[[nodiscard]] QString CreateFolder(const QString &basePath) {
-	if (basePath.isEmpty()) {
-		return QString();
-	}
-	const auto base = QDir(basePath).absoluteFilePath(u"Tg Downloader"_q);
-	auto result = base;
-	for (auto i = 2; QFileInfo::exists(result); ++i) {
-		result = base + u" (%1)"_q.arg(i);
-	}
-	return QDir().mkpath(result) ? (result + '/') : QString();
+[[nodiscard]] QString TodayFolder(const QString &basePath) {
+	const auto today = base::unixtime::parse(base::unixtime::now()).date();
+	return QDir(basePath).absoluteFilePath(
+		u"Tg Downloader/"_q + DateText(today) + '/');
 }
 
 class Batch final : public std::enable_shared_from_this<Batch> {
@@ -225,7 +261,7 @@ public:
 	Batch(
 		not_null<Main::Session*> session,
 		std::vector<Entry> entries,
-		base::flat_set<QString> usedNames,
+		std::unique_ptr<UsedNames> usedNames,
 		const QString &folder);
 
 	void start();
@@ -233,12 +269,10 @@ public:
 	[[nodiscard]] const std::vector<Entry> &entries() const {
 		return _entries;
 	}
-	[[nodiscard]] const QString &folder() const {
-		return _folder;
-	}
 	[[nodiscard]] int count(EntryState state) const;
 	[[nodiscard]] float64 progress() const;
 	[[nodiscard]] QString firstSavedPath() const;
+	[[nodiscard]] QList<QUrl> savedFiles() const;
 	[[nodiscard]] rpl::producer<> updates() const {
 		return _updates.events();
 	}
@@ -262,7 +296,7 @@ private:
 	const not_null<Main::Session*> _session;
 	const QString _folder;
 	std::vector<Entry> _entries;
-	base::flat_set<QString> _usedNames;
+	const std::unique_ptr<UsedNames> _usedNames;
 	base::Timer _timer;
 	rpl::event_stream<> _updates;
 	rpl::variable<bool> _finished = false;
@@ -273,7 +307,7 @@ private:
 Batch::Batch(
 	not_null<Main::Session*> session,
 	std::vector<Entry> entries,
-	base::flat_set<QString> usedNames,
+	std::unique_ptr<UsedNames> usedNames,
 	const QString &folder)
 : _session(session)
 , _folder(folder)
@@ -314,6 +348,17 @@ float64 Batch::progress() const {
 QString Batch::firstSavedPath() const {
 	const auto i = ranges::find(_entries, EntryState::Done, &Entry::state);
 	return (i != end(_entries)) ? path(*i) : _folder;
+}
+
+QList<QUrl> Batch::savedFiles() const {
+	auto result = QList<QUrl>();
+	for (const auto &entry : _entries) {
+		if (entry.state == EntryState::Done
+			&& QFileInfo::exists(path(entry))) {
+			result.push_back(QUrl::fromLocalFile(path(entry)));
+		}
+	}
+	return result;
 }
 
 void Batch::check() {
@@ -365,7 +410,7 @@ void Batch::restart(Entry &entry, not_null<HistoryItem*> item) {
 	if (entry.state == EntryState::Done) {
 		entry.replacedPath = path(entry);
 	}
-	FillMedia(entry, item, _usedNames);
+	FillMedia(entry, item, *_usedNames);
 	entry.photoMedia = nullptr;
 	entry.ready = 0;
 	entry.state = EntryState::Waiting;
@@ -604,7 +649,7 @@ void SetupList(
 
 void SendAsZip(
 		not_null<Window::SessionController*> controller,
-		const QString &folder,
+		const QList<QUrl> &files,
 		Fn<void()> sent) {
 	const auto weak = base::make_weak(controller);
 	auto chosen = [=](not_null<Data::Thread*> thread) {
@@ -613,7 +658,8 @@ void SendAsZip(
 			return false;
 		}
 		auto data = QMimeData();
-		data.setUrls({ QUrl::fromLocalFile(QDir(folder).absolutePath()) });
+		data.setUrls(files);
+		data.setData(u"application/x-td-send-as-archive"_q, "1");
 		return strong->content()->filesOrForwardDrop(thread, &data);
 	};
 	Window::ShowChooseRecipientBox(
@@ -651,7 +697,13 @@ void DownloaderBox(
 			box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 		} else {
 			box->addButton(tr::lng_turk_downloader_send_zip(), [=] {
-				SendAsZip(controller, batch->folder(), crl::guard(box, [=] {
+				const auto files = batch->savedFiles();
+				if (files.isEmpty()) {
+					controller->showToast(
+						tr::lng_turk_downloader_failed(tr::now));
+					return;
+				}
+				SendAsZip(controller, files, crl::guard(box, [=] {
 					box->closeBox();
 				}));
 			});
@@ -688,13 +740,13 @@ void StartInFolder(
 		not_null<Window::SessionController*> controller,
 		const MessageIdsList &ids,
 		const QString &basePath) {
-	auto usedNames = base::flat_set<QString>();
-	auto entries = CollectEntries(&controller->session(), ids, usedNames);
+	const auto folder = TodayFolder(basePath);
+	auto usedNames = std::make_unique<UsedNames>(folder);
+	auto entries = CollectEntries(&controller->session(), ids, *usedNames);
 	if (entries.empty()) {
 		return;
 	}
-	const auto folder = CreateFolder(basePath);
-	if (folder.isEmpty()) {
+	if (basePath.isEmpty() || !QDir().mkpath(folder)) {
 		controller->showToast(tr::lng_turk_downloader_no_folder(tr::now));
 		return;
 	}
