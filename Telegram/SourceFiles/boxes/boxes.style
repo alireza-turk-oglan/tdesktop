@@ -878,3 +878,9 @@ findByIdLabelMargin: margins(22px, 12px, 22px, 8px);
 messageJsonLabel: FlatLabel(boxLabel) {
 	minWidth: 100px;
 }
+messageJsonAbout: FlatLabel(boxDividerLabel) {
+	minWidth: 100px;
+}
+messageJsonAboutSkip: 12px;
+messageJsonOuterSkip: 16px;
+messageJsonResizeWidth: 5px;

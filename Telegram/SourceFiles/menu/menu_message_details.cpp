@@ -370,9 +370,23 @@ void AddMessageDetailsAction(
 			Data::TelegramApiFields(item));
 		addApi(tr::lng_message_details_bot_api, Data::BotApiFields(item));
 		if (CanShowMessageJson(item)) {
-			details->addAction(tr::lng_message_details_json(tr::now), [=] {
-				controller->show(Box(MessageJsonBox, controller, itemId));
-			}, &st::menuIconFile);
+			const auto addJson = [&](
+					const tr::phrase<> &title,
+					MessageJsonType type) {
+				details->addAction(title(tr::now), [=] {
+					controller->show(Box(
+						MessageJsonBox,
+						controller,
+						itemId,
+						type));
+				}, &st::menuIconFile);
+			};
+			addJson(
+				tr::lng_message_details_json,
+				MessageJsonType::TelegramApi);
+			addJson(
+				tr::lng_message_details_bot_json,
+				MessageJsonType::BotApi);
 		}
 	};
 
