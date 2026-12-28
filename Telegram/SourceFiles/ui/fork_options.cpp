@@ -18,6 +18,11 @@ Toggle OptionHidePhones({
 	.id = "fork-hide-phones",
 	.name = "Blur my phone number",
 });
+Toggle OptionCopyTextPart({
+	.id = "fork-copy-text-part",
+	.name = "Copy part of text",
+	.defaultValue = true,
+});
 Toggle OptionMessageShot({
 	.id = "fork-message-shot",
 	.name = "Shot",
@@ -71,6 +76,7 @@ Toggle OptionNoLinkPreviews({
 [[nodiscard]] Toggle &Lookup(Option option) {
 	switch (option) {
 	case Option::HidePhones: return OptionHidePhones;
+	case Option::CopyTextPart: return OptionCopyTextPart;
 	case Option::MessageShot: return OptionMessageShot;
 	case Option::MessageDetails: return OptionMessageDetails;
 	case Option::MessagesFrom: return OptionMessagesFrom;

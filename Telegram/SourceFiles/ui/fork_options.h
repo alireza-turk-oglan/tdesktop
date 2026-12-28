@@ -11,6 +11,7 @@ namespace Fork {
 
 enum class Option {
 	HidePhones,
+	CopyTextPart,
 	MessageShot,
 	MessageDetails,
 	MessagesFrom,

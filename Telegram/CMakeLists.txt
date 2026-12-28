@@ -384,6 +384,8 @@ PRIVATE
     boxes/connection_box.h
     boxes/contacts_box.cpp
     boxes/contacts_box.h
+    boxes/copy_text_part_box.cpp
+    boxes/copy_text_part_box.h
     boxes/create_poll_box.cpp
     boxes/create_poll_box.h
     boxes/delete_messages_box.cpp

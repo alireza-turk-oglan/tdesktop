@@ -9,7 +9,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/invoke_queued.h"
 #include "core/file_utilities.h"
-#include "data/data_groups.h"
 #include "data/data_messages.h"
 #include "data/data_peer.h"
 #include "data/data_session.h"
@@ -59,40 +58,6 @@ struct ShotOptions {
 	bool reactions = true;
 	bool badge = true;
 };
-
-[[nodiscard]] bool CanShotItem(not_null<HistoryItem*> item) {
-	return !item->isService()
-		&& !item->isSponsored()
-		&& AllowsContentSaving(item);
-}
-
-[[nodiscard]] HistoryItemsList ResolveShotItems(
-		not_null<Main::Session*> session,
-		const MessageIdsList &ids) {
-	auto result = HistoryItemsList();
-	const auto add = [&](not_null<HistoryItem*> item) {
-		if (!ranges::contains(result, item)) {
-			result.push_back(item);
-		}
-	};
-	for (const auto &id : ids) {
-		const auto item = session->data().message(id);
-		if (!item) {
-			continue;
-		} else if (const auto group = session->data().groups().find(item)) {
-			for (const auto &part : group->items) {
-				add(part);
-			}
-		} else {
-			add(item);
-		}
-	}
-	if (!ranges::all_of(result, CanShotItem)) {
-		return {};
-	}
-	ranges::sort(result, ranges::less(), &HistoryItem::position);
-	return result;
-}
 
 class ShotDelegate final : public HistoryView::DefaultElementDelegate {
 public:
@@ -491,7 +456,7 @@ void MessageShotBox(
 		object_ptr<ShotPreview>(
 			box,
 			controller,
-			ResolveShotItems(session, ids),
+			ResolveItemsForSaving(session, ids),
 			width),
 		style::margins());
 	preview->itemsRemoved() | rpl::on_next([=] {
@@ -522,7 +487,7 @@ void MessageShotBox(
 
 	const auto show = controller->uiShow();
 	const auto prepare = [=] {
-		if (ResolveShotItems(session, ids).empty()) {
+		if (ResolveItemsForSaving(session, ids).empty()) {
 			box->closeBox();
 			return QImage();
 		}
@@ -554,11 +519,11 @@ void AddMessageShotAction(
 		MessageIdsList ids) {
 	const auto session = &controller->session();
 	if (!Fork::Enabled(Fork::Option::MessageShot)
-		|| ResolveShotItems(session, ids).empty()) {
+		|| ResolveItemsForSaving(session, ids).empty()) {
 		return;
 	}
 	menu->addAction(tr::lng_context_message_shot(tr::now), [=] {
-		if (!ResolveShotItems(session, ids).empty()) {
+		if (!ResolveItemsForSaving(session, ids).empty()) {
 			controller->show(Box(MessageShotBox, controller, ids));
 		}
 	}, &st::menuIconPhoto);

@@ -115,6 +115,12 @@ void BuildMenus(SectionBuilder &builder) {
 		{ u"download"_q, u"zip"_q, u"save"_q });
 	AddToggle(
 		builder,
+		u"fork/copy_text_part"_q,
+		tr::lng_context_copy_text_part(),
+		Option::CopyTextPart,
+		{ u"select"_q, u"digits"_q, u"numbers"_q });
+	AddToggle(
+		builder,
 		u"fork/message_shot"_q,
 		tr::lng_context_message_shot(),
 		Option::MessageShot,
