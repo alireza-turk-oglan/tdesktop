@@ -10,8 +10,9 @@ It is not made or endorsed by Telegram.
 
 ## What is added
 
-- **Messages:** copy a part of the text, message details with JSON, a picture of messages (Shot), copying stickers and saving GIFs as `.gif`.
-- **Downloads:** Tg Downloader with a queue, and faster transfers.
+- **High quality voice messages:** recorded in 256 kbps instead of 32.
+- **Faster downloads and uploads:** more connections at the same time.
+- **Tg Downloader:** saves many files at once, with a queue.
 - **People and groups:** numeric IDs, account details, and the role and rights of members.
 - **App:** Persian calendar, blurring your own phone number, and updates from this repository.
 
