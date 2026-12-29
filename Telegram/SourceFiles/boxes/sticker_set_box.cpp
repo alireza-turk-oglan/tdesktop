@@ -40,6 +40,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "mainwindow.h"
 #include "media/clip/media_clip_reader.h"
+#include "menu/menu_emoji_ids.h"
 #include "menu/menu_emoji_status.h"
 #include "menu/menu_send.h"
 #include "mtproto/sender.h"
@@ -1799,6 +1800,11 @@ void StickerSetBox::Inner::contextMenuEvent(QContextMenuEvent *e) {
 				TextUtilities::SetClipboardText(text);
 			}, &st::menuIconCopy);
 		}
+		::Menu::AddCopyEmojiIdAction(
+			Ui::Menu::CreateAddActionCallback(_menu.get()),
+			_show,
+			chosenDocument,
+			&st::menuIconCopy);
 		if (!amSetCreator()) {
 			Api::AddAddToEmojiSetAction(
 				Ui::Menu::CreateAddActionCallback(_menu.get()),

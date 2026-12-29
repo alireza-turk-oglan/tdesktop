@@ -8,7 +8,7 @@ All the additions of [this fork](README.md) to Telegram Desktop. Most of them ca
 
 - **Copy part of text.** Right-click a message and choose it to open the text in a window, select any part and copy it. Works for messages, captions and formatted messages. Persian and Arabic digits become English ones. It isn't available where saving and copying are restricted.
 - **Search selected text.** Select a part of a message, right-click it and choose **Search selected text** to find it in the same chat.
-- **Copy emoji ID.** Copies the IDs of the Premium emoji in a message, each one or all of them.
+- **Copy emoji ID.** Copies the IDs of the Premium emoji in a message, each one or all of them. It is also in the right-click menu of an emoji in the emoji panel and in the window of a pack.
 - **Copy Sticker.** Right-click a sticker and choose it, then press `Ctrl+V` in any chat of the same account. The sticker is sent right away.
 - **Save as .gif.** Telegram keeps GIFs as videos. This saves one as a real `.gif` file, up to 640 pixels on the longer side.
 - **Shot.** Makes one picture of a message or of several selected ones, with switches for the background, dates, reactions and the badge next to the name. It isn't available where saving and copying are restricted.
