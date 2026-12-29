@@ -76,7 +76,7 @@ set(TDESKTOP_CANARY_PRIVATE_CHANNEL_ID "0" CACHE STRING "Private canary channel 
 set(TDESKTOP_CANARY_METADATA_MSG_ID "0" CACHE STRING "Fixed metadata message id in the canary channel.")
 
 set(TDESKTOP_FORK_UPDATE_URL "" CACHE STRING "Updates feed folder of a fork, replaces the Telegram updates feeds.")
-set(TDESKTOP_FORK_VERSION "" CACHE STRING "Version of a fork shown in the main menu, like 1.0.0.0.")
+set(TDESKTOP_FORK_VERSION "" CACHE STRING "Version of a fork shown in the main menu, like 1.0.0.")
 
 # CI passes these straight from repository variables, an unset variable
 # arrives as an empty string and must mean "not configured", not an

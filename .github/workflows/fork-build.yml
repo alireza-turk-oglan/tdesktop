@@ -26,7 +26,7 @@ on:
         type: string
         required: true
       fork_version:
-        description: Version of the fork shown in the main menu, like 1.0.0.0.
+        description: Version of the fork shown in the main menu, like 1.0.0.
         type: string
         default: ''
       clean:
