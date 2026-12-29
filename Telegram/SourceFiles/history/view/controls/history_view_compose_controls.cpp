@@ -38,6 +38,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/field_autocomplete.h"
 #include "chat_helpers/message_field.h"
 #include "chat_helpers/rich_paste_toast.h"
+#include "chat_helpers/sticker_clipboard.h"
 #include "chat_helpers/tabbed_panel.h"
 #include "chat_helpers/tabbed_section.h"
 #include "chat_helpers/tabbed_selector.h"
@@ -2360,7 +2361,14 @@ void ComposeControls::setMimeDataHook(MimeDataHook hook) {
 			[=, originalHook = std::move(hook)](
 					not_null<const QMimeData*> data,
 					Ui::InputField::MimeAction action) {
-				if (large && checkLargeTextPaste(data, action)) {
+				if (const auto sticker = isEditingMessage()
+					? nullptr
+					: ChatHelpers::StickerFromMimeData(&session(), data)) {
+					if (action == Ui::InputField::MimeAction::Insert) {
+						_stickerOrEmojiChosen.fire({ .document = sticker });
+					}
+					return true;
+				} else if (large && checkLargeTextPaste(data, action)) {
 					return true;
 				} else if (originalHook && originalHook(data, action)) {
 					return true;

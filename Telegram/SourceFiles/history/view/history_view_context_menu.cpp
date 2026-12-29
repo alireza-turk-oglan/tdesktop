@@ -34,6 +34,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/stickers_box.h"
 #include "boxes/translate_box.h"
 #include "chat_helpers/message_field.h" // FactcheckFieldIniter.
+#include "chat_helpers/sticker_clipboard.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/file_utilities.h"
@@ -84,6 +85,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_rate_transcribe.h"
 #include "menu/menu_item_rate_transcribe_session.h"
 #include "menu/menu_message_details.h"
+#include "menu/menu_save_as_gif.h"
 #include "menu/menu_search_selected.h"
 #include "menu/menu_send.h"
 #include "menu/menu_timecode_action.h"
@@ -461,6 +463,10 @@ void AddDocumentActions(
 				SaveGif(list->controller(), contextId);
 			}, &st::menuIconGif);
 		}
+		::Menu::AddSaveAsGifAction(menu, controller, item, document);
+	}
+	if (!item || !item->isSending()) {
+		ChatHelpers::AddCopyStickerAction(menu, document);
 	}
 	if (document->sticker() && document->sticker()->set) {
 		menu->addAction(

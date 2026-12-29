@@ -32,6 +32,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/translate_box.h"
 #include "chat_helpers/emoji_interactions.h"
 #include "chat_helpers/message_field.h"
+#include "chat_helpers/sticker_clipboard.h"
 #include "chat_helpers/stickers_emoji_pack.h"
 #include "core/application.h"
 #include "core/application.h"
@@ -104,6 +105,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_download_files.h"
 #include "menu/menu_item_rate_transcribe.h"
 #include "menu/menu_item_rate_transcribe_session.h"
+#include "menu/menu_save_as_gif.h"
 #include "menu/menu_search_selected.h"
 #include "menu/menu_sponsored.h"
 #include "menu/menu_timecode_action.h"
@@ -3202,6 +3204,9 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 					saveContextGif(itemId);
 				}, &st::menuIconGif);
 			}
+			if (item) {
+				Menu::AddSaveAsGifAction(_menu, controller, item, document);
+			}
 		}
 		if (!document->filepath(true).isEmpty()) {
 			_menu->addAction(Platform::IsMac() ? tr::lng_context_show_in_finder(tr::now) : tr::lng_context_show_in_folder(tr::now), [=] {
@@ -3724,6 +3729,9 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 				if (const auto document = media ? media->getDocument() : nullptr) {
 					if (!view->isIsolatedEmoji() && document->sticker()) {
 						const auto sending = item->isSending();
+						if (!sending) {
+							ChatHelpers::AddCopyStickerAction(_menu, document);
+						}
 						if (document->sticker()->set) {
 							_menu->addAction(document->isStickerSetInstalled() ? tr::lng_context_pack_info(tr::now) : tr::lng_context_pack_add(tr::now), [=] {
 								showStickerPackInfo(document);

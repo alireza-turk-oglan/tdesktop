@@ -13,6 +13,8 @@ enum class Option {
 	HidePhones,
 	CopyTextPart,
 	SearchSelected,
+	CopySticker,
+	SaveAsGif,
 	MessageShot,
 	MessageDetails,
 	MessagesFrom,
