@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/peers/prepare_short_info_box.h" // PrepareShortInfoBox
 #include "boxes/add_contact_box.h"
 #include "boxes/max_invite_box.h"
+#include "boxes/member_info_box.h"
 #include "data/data_changes.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
@@ -2060,6 +2061,11 @@ base::unique_qptr<Ui::PopupMenu> ParticipantsBoxController::rowContextMenu(
 				? &st::menuIconProfile
 				: &st::menuIconInfo));
 	}
+	AddMemberInfoAction(
+		result.get(),
+		_peer,
+		participant,
+		delegate()->peerListUiShow());
 	if (user && SupportsMemberTags(_peer)) {
 		const auto isSelf = user->isSelf();
 		const auto canEditSelf = isSelf

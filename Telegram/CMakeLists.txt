@@ -422,6 +422,8 @@ PRIVATE
     boxes/max_invite_box.h
     boxes/message_video_edit.cpp
     boxes/message_video_edit.h
+    boxes/member_info_box.cpp
+    boxes/member_info_box.h
     boxes/message_json_box.cpp
     boxes/message_json_box.h
     boxes/message_shot_box.cpp
@@ -1934,10 +1936,16 @@ PRIVATE
     media/gif_writer.h
     media/system_media_controls_manager.h
     media/system_media_controls_manager.cpp
+    menu/menu_account_details.cpp
+    menu/menu_account_details.h
     menu/menu_antispam_validator.cpp
     menu/menu_antispam_validator.h
+    menu/menu_details_list.cpp
+    menu/menu_details_list.h
     menu/menu_dock.cpp
     menu/menu_dock.h
+    menu/menu_emoji_ids.cpp
+    menu/menu_emoji_ids.h
     menu/menu_emoji_status.cpp
     menu/menu_emoji_status.h
     menu/menu_item_download_files.cpp

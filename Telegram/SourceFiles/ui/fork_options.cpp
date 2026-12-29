@@ -48,6 +48,16 @@ Toggle OptionMessageDetails({
 	.name = "Message details",
 	.defaultValue = true,
 });
+Toggle OptionCopyEmojiId({
+	.id = "fork-copy-emoji-id",
+	.name = "Copy emoji ID",
+	.defaultValue = true,
+});
+Toggle OptionMemberInfo({
+	.id = "fork-member-info",
+	.name = "Member info in groups and channels",
+	.defaultValue = true,
+});
 Toggle OptionMessagesFrom({
 	.id = "fork-messages-from",
 	.name = "Messages of one person",
@@ -66,6 +76,11 @@ Toggle OptionForwardsCount({
 Toggle OptionPeerIds({
 	.id = "fork-peer-ids",
 	.name = "Numeric ID in profiles",
+	.defaultValue = true,
+});
+Toggle OptionAccountDetails({
+	.id = "fork-account-details",
+	.name = "Account details in profiles",
 	.defaultValue = true,
 });
 Toggle OptionFindById({
@@ -104,13 +119,16 @@ Toggle OptionStrangerLinks({
 	case Option::CopyTextPart: return OptionCopyTextPart;
 	case Option::SearchSelected: return OptionSearchSelected;
 	case Option::CopySticker: return OptionCopySticker;
+	case Option::CopyEmojiId: return OptionCopyEmojiId;
 	case Option::SaveAsGif: return OptionSaveAsGif;
 	case Option::MessageShot: return OptionMessageShot;
 	case Option::MessageDetails: return OptionMessageDetails;
 	case Option::MessagesFrom: return OptionMessagesFrom;
+	case Option::MemberInfo: return OptionMemberInfo;
 	case Option::TurkDownloader: return OptionTurkDownloader;
 	case Option::ForwardsCount: return OptionForwardsCount;
 	case Option::PeerIds: return OptionPeerIds;
+	case Option::AccountDetails: return OptionAccountDetails;
 	case Option::FindById: return OptionFindById;
 	case Option::MutualContacts: return OptionMutualContacts;
 	case Option::HighQualityVoice: return OptionHighQualityVoice;

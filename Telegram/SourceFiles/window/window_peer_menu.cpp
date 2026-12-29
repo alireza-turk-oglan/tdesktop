@@ -98,6 +98,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session_settings.h"
 #include "mainwidget.h"
 #include "media/stories/media_stories_post.h"
+#include "menu/menu_account_details.h"
 #include "menu/menu_check_item.h"
 #include "menu/menu_mark_as_read.h"
 #include "menu/menu_mute.h"
@@ -124,6 +125,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/wrap/vertical_layout.h"
 #include "ui/basic_click_handlers.h"
 #include "ui/delayed_activation.h"
+#include "ui/fork_options.h"
 #include "ui/ui_utility.h"
 #include "ui/vertical_list.h"
 #include "wallet/wallet_panel.h"
@@ -340,6 +342,7 @@ private:
 	void addViewDiscussion();
 	void addDirectMessages();
 	void addToggleTopicClosed();
+	void addAccountDetails();
 	void addExportChat();
 	void addTranslate();
 	void addReport();
@@ -1117,6 +1120,22 @@ void Filler::addDirectMessages() {
 			monoforum,
 			Window::SectionShow::Way::Forward);
 	}, &st::menuIconChatDiscuss);
+}
+
+void Filler::addAccountDetails() {
+	const auto user = _peer->asUser();
+	if (!user || !Fork::Enabled(Fork::Option::AccountDetails)) {
+		return;
+	}
+	_addAction(PeerMenuCallback::Args{
+		.text = tr::lng_account_details(tr::now),
+		.handler = nullptr,
+		.icon = &st::menuIconInfo,
+		.fillSubmenu = [&](not_null<Ui::PopupMenu*> menu) {
+			Menu::FillAccountDetails(menu, user, _controller);
+		},
+		.submenuSt = &st::popupMenuWithIcons,
+	});
 }
 
 void Filler::addExportChat() {
@@ -2063,6 +2082,7 @@ void Filler::fillProfileActions() {
 	addToggleTopicClosed();
 	addViewDiscussion();
 	addDirectMessages();
+	addAccountDetails();
 	addExportChat();
 	addToggleNoForwards();
 	addToggleFolder();
