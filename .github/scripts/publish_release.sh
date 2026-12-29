@@ -27,7 +27,7 @@ gh release create "draft-$COMMIT" "$@" \
   --repo "$GH_REPO" \
   --draft \
   --target "$COMMIT" \
-  --title "Version $FORK_VERSION – Telegram Desktop $VERSION" \
+  --title "Version $FORK_VERSION – Tg Desktop $VERSION" \
   --notes-file notes.txt
 id=$(releases "select(.draft and .tag_name == \"draft-$COMMIT\") | .id")
 [ -n "$id" ]
