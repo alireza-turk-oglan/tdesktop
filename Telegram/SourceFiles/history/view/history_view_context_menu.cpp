@@ -87,6 +87,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_rate_transcribe_session.h"
 #include "menu/menu_emoji_ids.h"
 #include "menu/menu_message_details.h"
+#include "menu/menu_submenu_placement.h"
 #include "menu/menu_save_as_gif.h"
 #include "menu/menu_search_selected.h"
 #include "menu/menu_send.h"
@@ -3142,9 +3143,18 @@ void AddMessageInfoActions(
 	const auto itemId = item->fullId();
 	const auto history = item->history();
 	const auto from = item->from();
-	AddCopyTextPartAction(menu, controller, { itemId });
-	::Menu::AddCopyEmojiIdsAction(menu, item, controller);
-	AddMemberInfoAction(menu, history->peer, from, controller->uiShow());
+	auto tools = std::make_unique<Ui::PopupMenu>(
+		menu,
+		st::popupMenuWithIcons);
+	const auto raw = tools.get();
+	AddCopyTextPartAction(raw, controller, { itemId });
+	::Menu::AddCopyEmojiIdsAction(raw, item, controller);
+	AddMessageShotAction(raw, controller, { itemId });
+	TurkDownloader::AddMenuAction(
+		raw,
+		controller,
+		history->owner().itemOrItsGroup(item));
+	AddMemberInfoAction(raw, history->peer, from, controller->uiShow());
 	if (Fork::Enabled(Fork::Option::MessagesFrom)
 		&& (history->peer->isChat() || history->peer->isMegagroup())
 		&& from != history->peer) {
@@ -3153,18 +3163,20 @@ void AddMessageInfoActions(
 			lt_user,
 			from->shortName(),
 			Ui::Text::FixAmpersandInAction);
-		menu->addAction(text, [=] {
+		raw->addAction(text, [=] {
 			controller->searchInChat(history, from);
 		}, &st::menuIconSearch);
 	}
-	TurkDownloader::AddMenuAction(
-		menu,
-		controller,
-		history->owner().itemOrItsGroup(item));
-	AddMessageShotAction(menu, controller, { itemId });
+	if (!raw->empty()) {
+		menu->addAction(
+			tr::lng_context_fork_tools(tr::now),
+			std::move(tools),
+			&st::menuIconCustomize);
+	}
 	if (Fork::Enabled(Fork::Option::MessageDetails)) {
 		::Menu::AddMessageDetailsAction(menu, item, controller);
 	}
+	::Menu::KeepSubmenusAside(menu);
 }
 
 void AddSelectRestrictionAction(

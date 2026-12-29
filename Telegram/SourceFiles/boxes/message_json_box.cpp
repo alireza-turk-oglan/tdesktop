@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_channel.h"
 #include "data/data_message_api_fields.h"
 #include "data/data_own_phone.h"
+#include "data/data_chat.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
 #include "history/history.h"
@@ -45,12 +46,14 @@ template <typename Object>
 [[nodiscard]] QString ToJson(const Object &object) {
 	auto buffer = mtpBuffer();
 	object.write(buffer);
-	auto from = buffer.constData();
-	auto dump = MTP::details::DumpToTextBuffer();
-	dump.fullBytes = true;
-	return MTP::details::DumpToTextType(dump, from, from + buffer.size())
-		? MTP::details::DumpTextToJson(QString::fromUtf8(dump.p, dump.size))
-		: QString();
+	return ApiObjectJson(buffer);
+}
+
+[[nodiscard]] QString HideOwnPhone(QString json, not_null<UserData*> user) {
+	if (const auto phone = user->phone(); !phone.isEmpty()) {
+		json.replace(phone, Fork::PhoneWithoutDigits(phone));
+	}
+	return json;
 }
 
 [[nodiscard]] QString FindJson(
@@ -215,6 +218,15 @@ void SetupResize(not_null<Ui::GenericBox*> box, not_null<State*> state) {
 
 } // namespace
 
+QString ApiObjectJson(const mtpBuffer &buffer) {
+	auto from = buffer.constData();
+	auto dump = MTP::details::DumpToTextBuffer();
+	dump.fullBytes = true;
+	return MTP::details::DumpToTextType(dump, from, from + buffer.size())
+		? MTP::details::DumpTextToJson(QString::fromUtf8(dump.p, dump.size))
+		: QString();
+}
+
 bool CanShowMessageJson(not_null<HistoryItem*> item) {
 	return AllowsContentSaving(item)
 		&& item->computeUnavailableReason().isEmpty();
@@ -237,14 +249,13 @@ void MessageJsonBox(
 		tr::lng_message_json_failed);
 
 	const auto convert = [=](const MTPMessage &message) {
-		if (!bot) {
-			return ToJson(message);
-		}
 		const auto item = session->data().message(itemId);
 		return item ? Data::BotApiJson(item, message) : QString();
 	};
 	const auto done = [=](const MTPmessages_Messages &result) {
-		show(FindJson(result, itemId.msg, convert));
+		show(bot
+			? FindJson(result, itemId.msg, convert)
+			: HideOwnPhone(ToJson(result), session->user()));
 	};
 	const auto fail = [=] {
 		show(QString());
@@ -279,12 +290,46 @@ void AccountJsonBox(
 	state->api.request(MTPusers_GetFullUser(
 		user->inputUser()
 	)).done([=](const MTPusers_UserFull &result) {
-		auto json = ToJson(result);
-		if (const auto phone = user->phone(); !phone.isEmpty()) {
-			json.replace(phone, Fork::PhoneWithoutDigits(phone));
-		}
-		show(json);
+		show(HideOwnPhone(ToJson(result), user));
 	}).fail([=] {
 		show(QString());
 	}).send();
+}
+
+void ChatJsonBox(not_null<Ui::GenericBox*> box, not_null<PeerData*> peer) {
+	const auto state = box->lifetime().make_state<State>(&peer->session());
+	const auto show = SetupJson(
+		box,
+		state,
+		tr::lng_message_details_json,
+		QString(),
+		tr::lng_chat_json_failed);
+	const auto done = [=](const MTPmessages_ChatFull &result) {
+		show(HideOwnPhone(ToJson(result), peer->session().user()));
+	};
+	const auto fail = [=] {
+		show(QString());
+	};
+	if (const auto channel = peer->asChannel()) {
+		state->api.request(MTPchannels_GetFullChannel(
+			channel->inputChannel()
+		)).done(done).fail(fail).send();
+	} else if (const auto chat = peer->asChat()) {
+		state->api.request(MTPmessages_GetFullChat(
+			chat->inputChat()
+		)).done(done).fail(fail).send();
+	}
+}
+
+void JsonBox(
+		not_null<Ui::GenericBox*> box,
+		not_null<Main::Session*> session,
+		const QString &json) {
+	const auto state = box->lifetime().make_state<State>(session);
+	SetupJson(
+		box,
+		state,
+		tr::lng_message_details_json,
+		QString(),
+		tr::lng_message_json_failed)(HideOwnPhone(json, session->user()));
 }

@@ -8,7 +8,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_message_details.h"
 
 #include "boxes/message_json_box.h"
-#include "data/data_changes.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
 #include "data/data_document.h"
@@ -19,13 +18,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_peer_values.h"
 #include "data/data_photo.h"
 #include "data/data_session.h"
+#include "data/data_user.h"
 #include "history/history.h"
 #include "history/history_item.h"
 #include "history/history_item_components.h"
 #include "lang/lang_keys.h"
 #include "lang/lang_tag.h"
 #include "main/main_session.h"
+#include "menu/menu_chat_details.h"
 #include "menu/menu_details_list.h"
+#include "menu/menu_submenu_placement.h"
 #include "ui/text/format_values.h"
 #include "ui/widgets/popup_menu.h"
 #include "window/window_session_controller.h"
@@ -93,6 +95,16 @@ namespace {
 				FormatDetailsDate(forwarded->originalDate));
 		}
 	}
+	if (const auto bot = item->viaBot()) {
+		result.add(tr::lng_message_details_via, FormatDetailsUsername(bot));
+	}
+	if (const auto post = item->Get<HistoryMessageSigned>()) {
+		if (!post->isAnonymousRank) {
+			result.add(tr::lng_message_details_author, post->author);
+		}
+	}
+	result.addCount(tr::lng_message_details_boosts, item->boostsApplied());
+	result.addCount(tr::lng_message_details_stars, item->starsPaid());
 	if (const auto views = item->Get<HistoryMessageViews>()) {
 		result.addCount(tr::lng_message_details_views, views->views.count);
 		result.addCount(
@@ -155,79 +167,20 @@ namespace {
 	return result;
 }
 
-[[nodiscard]] QString FormatChatType(not_null<PeerData*> peer) {
-	const auto channel = peer->asChannel();
-	return !channel
-		? tr::lng_message_details_basic_group(tr::now)
-		: channel->isMegagroup()
-		? (channel->isPublic()
-			? tr::lng_message_details_public_group(tr::now)
-			: tr::lng_message_details_private_group(tr::now))
-		: (channel->isPublic()
-			? tr::lng_message_details_public_channel(tr::now)
-			: tr::lng_message_details_private_channel(tr::now));
-}
-
-// What the server hasn't sent yet or doesn't show to the user is left out.
 [[nodiscard]] Details CollectChat(not_null<HistoryItem*> item) {
-	auto result = Details();
-	const auto peer = item->history()->peer;
-	result.addPeer(
-		tr::lng_message_details_chat_name,
-		tr::lng_message_details_chat_id,
-		peer);
-	const auto username = peer->username();
-	result.add(
-		tr::lng_message_details_from_username,
-		FormatDetailsUsername(peer));
-	if (!username.isEmpty()) {
-		result.add(
-			tr::lng_message_details_chat_link,
-			peer->session().createInternalLinkFull(username));
-	}
-	result.add(tr::lng_message_details_chat_type, FormatChatType(peer));
+	auto result = CollectChatDetails(item->history()->peer);
 	if (const auto topic = item->topic()) {
 		result.add(tr::lng_message_details_topic, topic->title());
 		result.add(
 			tr::lng_message_details_topic_id,
 			QString::number(topic->rootId().bare));
 	}
-	if (const auto chat = peer->asChat()) {
-		result.addCount(tr::lng_message_details_members, chat->count);
-		if (chat->date > 0) {
-			result.add(
-				tr::lng_message_details_created,
-				FormatDetailsDate(chat->date));
-		}
-	} else if (const auto channel = peer->asChannel()) {
-		if (channel->membersCountKnown()) {
-			result.addCount(
-				tr::lng_message_details_members,
-				channel->membersCount());
-		}
-		if (channel->wasFullUpdated() && channel->hasAdminRights()) {
-			result.addCount(
-				tr::lng_message_details_admins,
-				channel->adminsCount());
-		}
-		if (const auto linked = channel->discussionLink()) {
-			result.add(tr::lng_message_details_linked, linked->name());
-		}
-		if (channel->slowmodeSeconds() > 0) {
-			result.add(
-				tr::lng_message_details_slowmode,
-				Ui::FormatDurationWords(channel->slowmodeSeconds()));
-		}
-		// For a member the server sends the date of joining here.
-		if (channel->date > 0) {
-			result.add(
-				((channel->amIn() && !channel->amCreator())
-					? tr::lng_message_details_joined
-					: tr::lng_message_details_created),
-				FormatDetailsDate(channel->date));
-		}
+	const auto channel = item->history()->peer->asChannel();
+	if (channel && channel->slowmodeSeconds() > 0) {
+		result.add(
+			tr::lng_message_details_slowmode,
+			Ui::FormatDurationWords(channel->slowmodeSeconds()));
 	}
-	result.add(tr::lng_message_details_about, peer->about());
 	return result;
 }
 
@@ -303,28 +256,21 @@ void AddMessageDetailsAction(
 	const auto peer = item->history()->peer;
 	if (!peer->isChat() && !peer->isChannel()) {
 		addTechnical();
+		KeepSubmenusAside(menu);
 		return;
 	}
 	const auto section = peer->isBroadcast()
 		? addSection(tr::lng_message_details_channel, st::menuIconChannel)
 		: addSection(tr::lng_message_details_group, st::menuIconGroups);
-	FillDetailsSubmenu(section, CollectChat(item), controller);
+	const auto owner = &item->history()->owner();
+	FillDetailsSubmenu(section, peer, [=] {
+		const auto item = owner->message(itemId);
+		return item ? CollectChat(item) : Details();
+	}, controller);
 
 	addTechnical();
-
-	const auto owner = &item->history()->owner();
-	peer->session().changes().peerUpdates(
-		peer,
-		Data::PeerUpdate::Flag::FullInfo
-	) | rpl::on_next([=] {
-		// Not under the mouse of the user.
-		const auto item = owner->message(itemId);
-		if (item && section->isHidden()) {
-			section->clearActions();
-			FillDetailsSubmenu(section, CollectChat(item), controller);
-		}
-	}, section->lifetime());
 	peer->updateFull();
+	KeepSubmenusAside(menu);
 }
 
 } // namespace Menu

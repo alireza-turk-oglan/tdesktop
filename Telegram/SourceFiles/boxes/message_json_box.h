@@ -10,7 +10,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/layers/generic_box.h"
 
 class HistoryItem;
+class PeerData;
 class UserData;
+
+namespace Main {
+class Session;
+} // namespace Main
 
 namespace Window {
 class SessionController;
@@ -18,6 +23,8 @@ class SessionController;
 
 // The message has to be one that can be copied and saved.
 [[nodiscard]] bool CanShowMessageJson(not_null<HistoryItem*> item);
+
+[[nodiscard]] QString ApiObjectJson(const mtpBuffer &buffer);
 
 enum class MessageJsonType {
 	TelegramApi, // As it was received from the server.
@@ -36,3 +43,12 @@ void AccountJsonBox(
 	not_null<Ui::GenericBox*> box,
 	not_null<Window::SessionController*> controller,
 	not_null<UserData*> user);
+
+// Requests the full information about the group or channel.
+void ChatJsonBox(not_null<Ui::GenericBox*> box, not_null<PeerData*> peer);
+
+// Shows the JSON that is already received.
+void JsonBox(
+	not_null<Ui::GenericBox*> box,
+	not_null<Main::Session*> session,
+	const QString &json);

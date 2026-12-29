@@ -106,14 +106,11 @@ bool Converter::object(int depth) {
 		if (field.isEmpty() || !skip(u":")) {
 			return false;
 		}
-		const auto size = _result.size();
 		_result += ',';
 		newLine(depth + 1);
 		_result += '"' + field.toString() + u"\": "_q;
 		if (!value(depth + 1)) {
 			return false;
-		} else if (field == u"flags" || field == u"flags2") {
-			_result.resize(size);
 		}
 		skipSpaces();
 		if (skip(u",")) {
