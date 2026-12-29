@@ -140,5 +140,5 @@ void AddCopyTextPartAction(
 		if (!text.empty()) {
 			controller->show(Box(CopyTextPartBox, session, text));
 		}
-	}, &st::menuIconSelect);
+	}, &st::menuIconCopy);
 }
