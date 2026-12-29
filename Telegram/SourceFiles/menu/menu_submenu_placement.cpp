@@ -56,7 +56,7 @@ void Place(not_null<Ui::PopupMenu*> submenu) {
 	}
 	const auto available = screen->availableGeometry();
 	const auto now = VisibleRect(submenu);
-	const auto near = VisibleRect(parent);
+	const auto origin = VisibleRect(parent);
 	const auto width = now.width();
 	const auto full = std::max(FullWidth(submenu), width);
 
@@ -67,15 +67,15 @@ void Place(not_null<Ui::PopupMenu*> submenu) {
 
 	const auto rightRoom = available.x()
 		+ available.width()
-		- near.x()
-		- near.width();
-	const auto leftRoom = near.x() - available.x();
+		- origin.x()
+		- origin.width();
+	const auto leftRoom = origin.x() - available.x();
 	const auto left = [&](bool toRight) {
 		return toRight
 			? std::min(
-				near.x() + near.width(),
+				origin.x() + origin.width(),
 				available.x() + available.width() - width)
-			: std::max(near.x() - width, available.x());
+			: std::max(origin.x() - width, available.x());
 	};
 	const auto covered = [&](bool toRight) {
 		const auto rect = QRect(QPoint(left(toRight), now.y()), now.size());
