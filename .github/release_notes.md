@@ -29,6 +29,7 @@ Version {fork_version} of this fork, based on Telegram Desktop {version}, for 64
 - Links can be sent without a preview, turn it on in Tg Settings.
 - Links and inline buttons from people who aren't in your contacts work right away, can be turned off in Tg Settings.
 - Downloads and uploads use more connections at the same time.
+- Names with fancy letters and symbols are shown in full, with a font that comes with the app.
 - Videos show their size also where saving is restricted.
 - The version of the fork in the main menu.
 - All of these options are in one place, Tg Settings in the main menu, with one that blurs your own phone number.

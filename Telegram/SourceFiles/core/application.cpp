@@ -114,6 +114,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtCore/QStandardPaths>
 #include <QtCore/QMimeDatabase>
+#include <QtGui/QFontDatabase>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QScreen>
 
@@ -330,7 +331,11 @@ void Application::run() {
 	style::internal::StartFonts();
 #ifdef Q_OS_WIN
 	// Names with rare symbols may show boxes if Qt picks the fonts itself.
+	QFontDatabase::addApplicationFont(u":/fork/fonts/TgSymbols-Regular.ttf"_q);
+	QFontDatabase::addApplicationFont(
+		u":/fork/fonts/TgSymbols-SemiBold.ttf"_q);
 	QFont::insertSubstitutions(u"Open Sans"_q, {
+		u"Tg Symbols"_q,
 		u"Segoe UI Symbol"_q,
 		u"Cambria Math"_q,
 	});
