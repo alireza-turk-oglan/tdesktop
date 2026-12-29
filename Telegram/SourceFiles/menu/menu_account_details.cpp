@@ -93,6 +93,11 @@ namespace {
 			? tr::lng_account_details_mutual(tr::now)
 			: FormatYesNo(user->isContact())));
 	}
+	if (const auto status = user->emojiStatusId().documentId) {
+		result.add(
+			tr::lng_account_details_emoji_status,
+			QString::number(status));
+	}
 	result.add(tr::lng_account_details_photo_dc, FormatDataCenter(user));
 	return result;
 }

@@ -146,6 +146,12 @@ void BuildMenus(SectionBuilder &builder) {
 		{ u"paste"_q });
 	AddToggle(
 		builder,
+		u"fork/copy_emoji_id"_q,
+		tr::lng_context_copy_emoji_id(),
+		Option::CopyEmojiId,
+		{ u"premium"_q, u"custom"_q });
+	AddToggle(
+		builder,
 		u"fork/save_as_gif"_q,
 		tr::lng_context_save_as_gif(),
 		Option::SaveAsGif,
@@ -168,6 +174,12 @@ void BuildMenus(SectionBuilder &builder) {
 		tr::lng_settings_fork_messages_from(),
 		Option::MessagesFrom,
 		{ u"group"_q, u"search"_q });
+	AddToggle(
+		builder,
+		u"fork/member_info"_q,
+		tr::lng_settings_fork_member_info(),
+		Option::MemberInfo,
+		{ u"admin"_q, u"rights"_q, u"permissions"_q });
 	builder.addSkip();
 }
 
