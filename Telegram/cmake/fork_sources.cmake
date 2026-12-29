@@ -1,0 +1,51 @@
+# Files added by this fork. They are kept out of the list in CMakeLists.txt,
+# so that new versions of Telegram Desktop don't conflict with them.
+nice_target_sources(Telegram ${src_loc}
+PRIVATE
+    boxes/copy_text_part_box.cpp
+    boxes/copy_text_part_box.h
+    boxes/delete_own_messages_box.cpp
+    boxes/delete_own_messages_box.h
+    boxes/find_by_id_box.cpp
+    boxes/find_by_id_box.h
+    boxes/member_info_box.cpp
+    boxes/member_info_box.h
+    boxes/message_json_box.cpp
+    boxes/message_json_box.h
+    boxes/message_shot_box.cpp
+    boxes/message_shot_box.h
+    chat_helpers/sticker_clipboard.cpp
+    chat_helpers/sticker_clipboard.h
+    data/data_message_api_fields.cpp
+    data/data_message_api_fields.h
+    data/data_own_phone.cpp
+    data/data_own_phone.h
+    history/history_item_saving.cpp
+    history/history_item_saving.h
+    media/gif_writer.cpp
+    media/gif_writer.h
+    menu/menu_account_details.cpp
+    menu/menu_account_details.h
+    menu/menu_chat_details.cpp
+    menu/menu_chat_details.h
+    menu/menu_details_list.cpp
+    menu/menu_details_list.h
+    menu/menu_emoji_ids.cpp
+    menu/menu_emoji_ids.h
+    menu/menu_message_details.cpp
+    menu/menu_message_details.h
+    menu/menu_save_as_gif.cpp
+    menu/menu_save_as_gif.h
+    menu/menu_search_selected.cpp
+    menu/menu_search_selected.h
+    menu/menu_submenu_placement.cpp
+    menu/menu_submenu_placement.h
+    settings/sections/settings_fork.cpp
+    settings/sections/settings_fork.h
+    storage/storage_transfer_limits.cpp
+    storage/storage_transfer_limits.h
+    turk_downloader/turk_downloader.cpp
+    turk_downloader/turk_downloader.h
+    turk_downloader/turk_downloader_page.cpp
+    turk_downloader/turk_downloader_page.h
+)

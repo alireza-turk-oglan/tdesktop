@@ -73,7 +73,7 @@ jobs:
           }
 
           LATEST=$(gh api repos/telegramdesktop/tdesktop/releases/latest --jq .tag_name)
-          CURRENT=v$(version AppVersionStrSmall)
+          CURRENT=v$(version AppVersionStr)
           NEWEST=$(printf '%s\n' "$CURRENT" "$LATEST" | sort -V | tail -n 1)
           if [ "$NEWEST" != "$CURRENT" ]; then
             echo "Updating from $CURRENT to $LATEST."
@@ -84,7 +84,7 @@ jobs:
             fi
           fi
 
-          VERSION=$(version AppVersionStrSmall)
+          VERSION=$(version AppVersionStr)
           RELEASED=$(gh release list --exclude-pre-releases --repo "$GITHUB_REPOSITORY" --json tagName --jq "map(select(.tagName == \"v$VERSION\" or (.tagName | startswith(\"v$VERSION-\")))) | length")
           if [ "$EVENT" = "schedule" ] && [ "$RELEASED" != "0" ]; then
             echo "$VERSION is already released, nothing to do."

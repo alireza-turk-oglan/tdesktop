@@ -16,6 +16,8 @@ namespace MTP::details {
 QString DumpToText(const mtpPrime *&from, const mtpPrime *end);
 
 struct DumpToTextBuffer {
+	bool fullBytes = false; // By default long binary data is cut.
+
 	static constexpr auto kBufferSize = 1024 * 1024; // 1 mb start size
 
 	DumpToTextBuffer()
@@ -57,6 +59,10 @@ struct DumpToTextBuffer {
 		return add("[ERROR] (").add(problem).add(")");
 	}
 
+	void hideNextLeaf() {
+		hideLeaf = true;
+	}
+
 	void ensureLength(int32 add) {
 		if (size + add <= alloced) return;
 
@@ -74,7 +80,7 @@ struct DumpToTextBuffer {
 	char *p = nullptr;
 	int size = 0;
 	int alloced = 0;
-	bool fullBytes = false; // By default long binary data is cut.
+	bool hideLeaf = false;
 
 };
 
