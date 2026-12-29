@@ -1938,6 +1938,8 @@ PRIVATE
     media/system_media_controls_manager.cpp
     menu/menu_account_details.cpp
     menu/menu_account_details.h
+    menu/menu_chat_details.cpp
+    menu/menu_chat_details.h
     menu/menu_antispam_validator.cpp
     menu/menu_antispam_validator.h
     menu/menu_details_list.cpp
@@ -1966,6 +1968,8 @@ PRIVATE
     menu/menu_send.h
     menu/menu_sponsored.cpp
     menu/menu_sponsored.h
+    menu/menu_submenu_placement.cpp
+    menu/menu_submenu_placement.h
     menu/menu_ttl_validator.cpp
     menu/menu_ttl_validator.h
     mtproto/config_loader.cpp

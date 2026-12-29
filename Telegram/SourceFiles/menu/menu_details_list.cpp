@@ -8,11 +8,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_details_list.h"
 
 #include "base/unixtime.h"
+#include "data/data_changes.h"
 #include "data/data_message_api_fields.h"
 #include "data/data_peer.h"
 #include "data/data_peer_values.h"
 #include "lang/lang_jalali.h"
 #include "lang/lang_tag.h"
+#include "main/main_session.h"
+#include "ui/image/image_location.h"
 #include "ui/text/format_values.h"
 #include "ui/text/text_entity.h"
 #include "ui/text/text_utilities.h"
@@ -52,6 +55,12 @@ void Details::add(std::vector<Data::ApiField> &&fields) {
 	}
 }
 
+void Details::addYes(const tr::phrase<> &label, bool value) {
+	if (value) {
+		add(label, FormatDetailsYesNo(true));
+	}
+}
+
 void Details::addCount(const tr::phrase<> &label, int count) {
 	if (count > 0) {
 		add(label, Lang::FormatCountDecimal(count));
@@ -76,6 +85,30 @@ QString FormatDetailsDate(TimeId date) {
 QString FormatDetailsUsername(not_null<PeerData*> peer) {
 	const auto username = peer->username();
 	return username.isEmpty() ? QString() : ('@' + username);
+}
+
+QString FormatDetailsUsernames(
+		not_null<PeerData*> peer,
+		const std::vector<QString> &usernames) {
+	auto result = QStringList();
+	for (const auto &username : usernames) {
+		result.push_back('@' + username);
+	}
+	return result.isEmpty()
+		? FormatDetailsUsername(peer)
+		: result.join(u", "_q);
+}
+
+QString FormatDetailsYesNo(bool value) {
+	return value ? tr::lng_box_yes(tr::now) : tr::lng_box_no(tr::now);
+}
+
+QString FormatDetailsPhotoDc(not_null<PeerData*> peer) {
+	const auto location = peer->userpicLocation();
+	const auto storage = std::get_if<StorageFileLocation>(
+		&location.file().data);
+	const auto dcId = storage ? storage->dcId() : 0;
+	return dcId ? QString::number(dcId) : QString();
 }
 
 void FillDetailsSubmenu(
@@ -115,6 +148,27 @@ void FillDetailsSubmenu(
 		tr::lng_message_details_copy_all(tr::now),
 		copy(all.join('\n')),
 		&st::menuIconCopy);
+}
+
+void FillDetailsSubmenu(
+		not_null<Ui::PopupMenu*> menu,
+		not_null<PeerData*> peer,
+		Fn<Details()> collect,
+		not_null<Window::SessionController*> controller) {
+	FillDetailsSubmenu(menu, collect(), controller);
+	peer->session().changes().peerUpdates(
+		peer,
+		Data::PeerUpdate::Flag::FullInfo
+	) | rpl::on_next([=] {
+		// Not under the mouse of the user.
+		if (!menu->isHidden()) {
+			return;
+		}
+		if (const auto details = collect(); !details.list().empty()) {
+			menu->clearActions();
+			FillDetailsSubmenu(menu, details, controller);
+		}
+	}, menu->lifetime());
 }
 
 } // namespace Menu

@@ -4,6 +4,10 @@ Version {fork_version} of this fork, based on Telegram Desktop {version}, for 64
 
 - Numeric ID of users, groups and channels in the profile, click to copy.
 - Account details in the menu of a profile: the ID, usernames, Premium, data center of the photo, registration month and more, as far as Telegram sends them, also as JSON.
+- Account details also show the Stars rating, a restriction and an unofficial app, if Telegram marks one.
+- Group details and Channel details in the menu of a profile, also as JSON.
+- Member info counts the messages, photos, videos, voice messages, files and links of the person in a group, and has a JSON button.
+- The additions to the message menu are together in Tg Tools, and submenus avoid covering each other.
 - Member info in the menu of a message and of the members list: the role, dates of joining or promotion, who promoted or restricted the person and all the rights in the group or channel.
 - Copy emoji ID in the menu of a message, of the emoji panel and of a pack copies the IDs of Premium emoji.
 - The date of birth in profiles is shown in the Persian calendar too.

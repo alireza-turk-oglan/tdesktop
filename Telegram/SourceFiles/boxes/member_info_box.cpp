@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/member_info_box.h"
 
 #include "api/api_chat_participants.h"
+#include "boxes/message_json_box.h"
 #include "boxes/peers/edit_peer_permissions_box.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
@@ -39,6 +40,24 @@ struct Member {
 	ChatRestrictionsInfo restrictions;
 };
 
+struct Info {
+	explicit Info(not_null<Main::Session*> session) : api(&session->mtp()) {
+	}
+
+	MTP::Sender api;
+	Member member;
+	QString json;
+	Menu::Details messages;
+	bool loading = false;
+};
+
+template <typename Object>
+[[nodiscard]] QString ToJson(const Object &object) {
+	auto buffer = mtpBuffer();
+	object.write(buffer);
+	return ApiObjectJson(buffer);
+}
+
 [[nodiscard]] Member FromChannel(
 		const MTPChannelParticipant &data,
 		not_null<UserData*> user) {
@@ -66,7 +85,8 @@ struct Member {
 [[nodiscard]] std::optional<Member> FromChat(
 		const MTPChatFull &full,
 		not_null<ChatData*> chat,
-		not_null<UserData*> user) {
+		not_null<UserData*> user,
+		QString &json) {
 	if (full.type() != mtpc_chatFull) {
 		return std::nullopt;
 	}
@@ -82,6 +102,7 @@ struct Member {
 		if (id != peerToUser(user->id)) {
 			continue;
 		}
+		json = ToJson(participant);
 		auto result = Member();
 		participant.match([&](const MTPDchatParticipantCreator &data) {
 			result.type = Type::Creator;
@@ -220,18 +241,31 @@ void AppendRight(
 	return result;
 }
 
+void AppendDetails(TextWithEntities &text, const Menu::Details &details) {
+	for (const auto &detail : details.list()) {
+		if (!text.empty()) {
+			text.append('\n');
+		}
+		text.append(tr::bold(detail.label + ':')).append(' ');
+		text.append(detail.value);
+	}
+}
+
 [[nodiscard]] TextWithEntities ComposeText(
 		not_null<PeerData*> peer,
 		not_null<UserData*> user,
-		const Member &member) {
+		not_null<const Info*> info) {
+	const auto &member = info->member;
 	auto result = TextWithEntities();
-	const auto details = CollectDetails(peer, user, member);
-	for (const auto &detail : details.list()) {
-		if (!result.empty()) {
-			result.append('\n');
+	AppendDetails(result, CollectDetails(peer, user, member));
+	if (info->loading || !info->messages.list().empty()) {
+		result.append(u"\n\n"_q);
+		result.append(tr::bold(tr::lng_member_info_messages(tr::now)));
+		if (info->loading) {
+			result.append('\n').append(tr::lng_contacts_loading(tr::now));
+		} else {
+			AppendDetails(result, info->messages);
 		}
-		result.append(tr::bold(detail.label + ':')).append(' ');
-		result.append(detail.value);
 	}
 	const auto rights = RightsText(peer, user, member);
 	if (!rights.empty()) {
@@ -240,14 +274,119 @@ void AppendRight(
 	return result;
 }
 
+using Filter = MTPMessagesFilter;
+using Parsed = Fn<void(int count, TimeId date)>;
+
+// Gets the count of the messages and the date of the first received one.
+void Search(
+		not_null<Info*> info,
+		not_null<PeerData*> peer,
+		not_null<UserData*> user,
+		const Filter &filter,
+		bool oldest,
+		Parsed done) {
+	using Flag = MTPmessages_Search::Flag;
+	info->api.request(MTPmessages_Search(
+		MTP_flags(Flag::f_from_id),
+		peer->input(),
+		MTP_string(),
+		user->input(),
+		MTPInputPeer(), // saved_peer_id
+		MTPVector<MTPReaction>(), // saved_reaction
+		MTPint(), // top_msg_id
+		filter,
+		MTP_int(0), // min_date
+		MTP_int(0), // max_date
+		MTP_int(oldest ? 1 : 0), // offset_id
+		MTP_int(oldest ? -1 : 0), // add_offset
+		MTP_int(1), // limit
+		MTP_int(0), // max_id
+		MTP_int(0), // min_id
+		MTP_long(0) // hash
+	)).done([=](const MTPmessages_Messages &result) {
+		result.match([&](const MTPDmessages_messagesNotModified &) {
+			done(0, 0);
+		}, [&](const auto &data) {
+			const auto &list = data.vmessages().v;
+			const auto date = list.isEmpty() ? 0 : DateFromMessage(list[0]);
+			if constexpr (MTPDmessages_messages::Is<decltype(data)>()) {
+				done(list.size(), date);
+			} else {
+				done(data.vcount().v, date);
+			}
+		});
+	}).fail([=] {
+		done(0, 0);
+	}).send();
+}
+
+// One by one, to not get a flood error.
+void RequestCounts(
+		not_null<Info*> info,
+		not_null<PeerData*> peer,
+		not_null<UserData*> user,
+		int index,
+		Fn<void()> done) {
+	struct Row {
+		Filter filter;
+		tr::phrase<> label;
+	};
+	const auto rows = std::array{
+		Row{ MTP_inputMessagesFilterPhotos(), tr::lng_member_info_photos },
+		Row{ MTP_inputMessagesFilterVideo(), tr::lng_member_info_videos },
+		Row{ MTP_inputMessagesFilterGif(), tr::lng_member_info_gifs },
+		Row{ MTP_inputMessagesFilterVoice(), tr::lng_member_info_voices },
+		Row{ MTP_inputMessagesFilterRoundVideo(), tr::lng_member_info_rounds },
+		Row{ MTP_inputMessagesFilterMusic(), tr::lng_member_info_music },
+		Row{ MTP_inputMessagesFilterDocument(), tr::lng_member_info_files },
+		Row{ MTP_inputMessagesFilterUrl(), tr::lng_member_info_links },
+	};
+	if (index == int(rows.size())) {
+		done();
+		return;
+	}
+	const auto label = rows[index].label;
+	Search(info, peer, user, rows[index].filter, false, [=](int count, TimeId) {
+		info->messages.addCount(label, count);
+		RequestCounts(info, peer, user, index + 1, done);
+	});
+}
+
+void RequestMessages(
+		not_null<Info*> info,
+		not_null<PeerData*> peer,
+		not_null<UserData*> user,
+		Fn<void()> done) {
+	const auto empty = MTP_inputMessagesFilterEmpty();
+	Search(info, peer, user, empty, false, [=](int count, TimeId last) {
+		if (!count) {
+			done();
+			return;
+		}
+		info->messages.addCount(tr::lng_member_info_total, count);
+		Search(info, peer, user, empty, true, [=](int, TimeId first) {
+			if (first) {
+				info->messages.add(
+					tr::lng_member_info_first,
+					Menu::FormatDetailsDate(first));
+			}
+			if (last) {
+				info->messages.add(
+					tr::lng_member_info_last,
+					Menu::FormatDetailsDate(last));
+			}
+			RequestCounts(info, peer, user, 0, done);
+		});
+	});
+}
+
 } // namespace
 
 void MemberInfoBox(
 		not_null<Ui::GenericBox*> box,
 		not_null<PeerData*> peer,
 		not_null<UserData*> user) {
-	const auto api = box->lifetime().make_state<MTP::Sender>(
-		&peer->session().mtp());
+	const auto info = box->lifetime().make_state<Info>(&peer->session());
 	box->setTitle(tr::lng_context_member_info());
 	box->setWidth(st::boxWideWidth);
 	const auto label = box->addRow(object_ptr<Ui::FlatLabel>(
@@ -257,28 +396,45 @@ void MemberInfoBox(
 	label->setSelectable(true);
 	box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 
+	const auto refresh = [=] {
+		label->setMarkedText(ComposeText(peer, user, info));
+	};
 	const auto show = [=](const Member &member) {
-		const auto text = ComposeText(peer, user, member);
-		label->setMarkedText(text);
+		info->member = member;
+		info->loading = !peer->isBroadcast();
+		refresh();
+		if (info->loading) {
+			RequestMessages(info, peer, user, [=] {
+				info->loading = false;
+				refresh();
+			});
+		}
 		box->clearButtons();
 		box->addButton(tr::lng_message_json_copy(), [=] {
 			TextUtilities::SetClipboardText(
-				TextForMimeData::Simple(text.text));
+				TextForMimeData::Simple(ComposeText(peer, user, info).text));
 			box->uiShow()->showToast(tr::lng_text_copied(tr::now));
 		});
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+		if (!info->json.isEmpty()) {
+			box->addLeftButton(tr::lng_member_info_json(), [=] {
+				box->uiShow()->show(
+					Box(JsonBox, &peer->session(), info->json));
+			});
+		}
 	};
 	const auto fail = [=] {
 		label->setText(tr::lng_member_info_failed(tr::now));
 	};
 	if (const auto channel = peer->asChannel()) {
-		api->request(MTPchannels_GetParticipant(
+		info->api.request(MTPchannels_GetParticipant(
 			channel->inputChannel(),
 			user->input()
 		)).done([=](const MTPchannels_ChannelParticipant &result) {
 			const auto &data = result.data();
 			peer->owner().processUsers(data.vusers());
 			peer->owner().processChats(data.vchats());
+			info->json = ToJson(result);
 			show(FromChannel(data.vparticipant(), user));
 		}).fail([=](const MTP::Error &error) {
 			if (error.type() == u"USER_NOT_PARTICIPANT"_q) {
@@ -288,13 +444,17 @@ void MemberInfoBox(
 			}
 		}).send();
 	} else if (const auto chat = peer->asChat()) {
-		api->request(MTPmessages_GetFullChat(
+		info->api.request(MTPmessages_GetFullChat(
 			chat->inputChat()
 		)).done([=](const MTPmessages_ChatFull &result) {
 			const auto &data = result.data();
 			peer->owner().processUsers(data.vusers());
 			peer->owner().processChats(data.vchats());
-			if (const auto member = FromChat(data.vfull_chat(), chat, user)) {
+			if (const auto member = FromChat(
+					data.vfull_chat(),
+					chat,
+					user,
+					info->json)) {
 				show(*member);
 			} else {
 				fail();

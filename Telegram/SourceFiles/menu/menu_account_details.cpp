@@ -11,15 +11,15 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/message_json_box.h"
 #include "countries/countries_instance.h"
 #include "data/data_birthday.h"
-#include "data/data_changes.h"
 #include "data/data_channel.h"
 #include "data/data_own_phone.h"
 #include "data/data_peer_values.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
+#include "lang/lang_tag.h"
 #include "main/main_session.h"
 #include "menu/menu_details_list.h"
-#include "ui/image/image_location.h"
+#include "menu/menu_submenu_placement.h"
 #include "ui/text/format_values.h"
 #include "ui/widgets/popup_menu.h"
 #include "window/window_session_controller.h"
@@ -29,30 +29,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Menu {
 namespace {
 
-[[nodiscard]] QString FormatYesNo(bool value) {
-	return value ? tr::lng_box_yes(tr::now) : tr::lng_box_no(tr::now);
-}
-
-[[nodiscard]] QString FormatUsernames(not_null<UserData*> user) {
-	auto result = QStringList();
-	for (const auto &username : user->usernames()) {
-		result.push_back('@' + username);
-	}
-	return result.isEmpty()
-		? FormatDetailsUsername(user)
-		: result.join(u", "_q);
-}
-
 [[nodiscard]] QString FormatDataCenter(not_null<UserData*> user) {
 	// A photo that was set for a contact isn't in the data center of theirs.
 	if (user->hasPersonalPhoto()) {
 		return QString();
 	}
-	const auto location = user->userpicLocation();
-	const auto storage = std::get_if<StorageFileLocation>(
-		&location.file().data);
-	const auto dcId = storage ? storage->dcId() : 0;
-	return dcId ? QString::number(dcId) : QString();
+	return FormatDetailsPhotoDc(user);
 }
 
 [[nodiscard]] Details CollectAccount(not_null<UserData*> user) {
@@ -63,7 +45,9 @@ namespace {
 		tr::lng_message_details_chat_name,
 		tr::lng_message_details_chat_id,
 		user);
-	result.add(tr::lng_account_details_usernames, FormatUsernames(user));
+	result.add(tr::lng_account_details_usernames, FormatDetailsUsernames(
+		user,
+		user->usernames()));
 	if (const auto phone = user->phone(); !phone.isEmpty()) {
 		result.add(
 			tr::lng_new_contact_phone_number,
@@ -77,21 +61,38 @@ namespace {
 	if (person) {
 		result.add(
 			tr::lng_account_details_premium,
-			FormatYesNo(user->isPremium()));
+			FormatDetailsYesNo(user->isPremium()));
 	}
 	result.add(
 		tr::lng_account_details_verified,
-		FormatYesNo(user->isVerified()));
-	if (user->isScam()) {
-		result.add(tr::lng_account_details_scam, FormatYesNo(true));
-	}
-	if (user->isFake()) {
-		result.add(tr::lng_account_details_fake, FormatYesNo(true));
-	}
+		FormatDetailsYesNo(user->isVerified()));
+	result.addYes(tr::lng_account_details_support, user->isSupport());
+	result.addYes(tr::lng_account_details_scam, user->isScam());
+	result.addYes(tr::lng_account_details_fake, user->isFake());
+	result.addYes(
+		tr::lng_account_details_unofficial,
+		user->unofficialSecurityRisk());
+	result.add(
+		tr::lng_account_details_restriction,
+		user->computeUnavailableReason());
 	if (person && !user->isSelf()) {
 		result.add(tr::lng_account_details_contact, (user->isMutualContact()
 			? tr::lng_account_details_mutual(tr::now)
-			: FormatYesNo(user->isContact())));
+			: FormatDetailsYesNo(user->isContact())));
+		result.addYes(
+			tr::lng_account_details_close_friend,
+			user->isCloseFriend());
+	}
+	if (const auto info = user->botInfo.get(); info && !deleted) {
+		result.addCount(
+			tr::lng_account_details_monthly_users,
+			info->activeUsers);
+		result.add(
+			tr::lng_account_details_reads_all,
+			FormatDetailsYesNo(info->readsAllHistory));
+		result.add(
+			tr::lng_account_details_joins_groups,
+			FormatDetailsYesNo(!info->cantJoinGroups));
 	}
 	if (const auto status = user->emojiStatusId().documentId) {
 		result.add(
@@ -118,6 +119,16 @@ namespace {
 		tr::lng_new_contact_common_groups,
 		user->commonChatsCount());
 	result.addCount(tr::lng_account_details_gifts, user->peerGiftsCount());
+	if (const auto rating = user->starsRating()) {
+		result.add(
+			tr::lng_account_details_stars_rating,
+			tr::lng_account_details_stars_level(
+				tr::now,
+				lt_level,
+				QString::number(rating.level),
+				lt_stars,
+				Lang::FormatCountDecimal(rating.stars)));
+	}
 	if (const auto channelId = user->personalChannelId()) {
 		result.add(
 			tr::lng_message_details_channel,
@@ -161,17 +172,9 @@ void FillAccountDetails(
 		const auto section = menu->ensureSubmenu(
 			menu->addAction(title, Fn<void()>(), &icon),
 			st::messageDetailsMenu);
-		FillDetailsSubmenu(section, collect(user), controller);
-		user->session().changes().peerUpdates(
-			user,
-			Data::PeerUpdate::Flag::FullInfo
-		) | rpl::on_next([=] {
-			// Not under the mouse of the user.
-			if (section->isHidden()) {
-				section->clearActions();
-				FillDetailsSubmenu(section, collect(user), controller);
-			}
-		}, section->lifetime());
+		FillDetailsSubmenu(section, user, [=] {
+			return collect(user);
+		}, controller);
 	};
 	addSection(
 		tr::lng_account_details_account(tr::now),
@@ -185,6 +188,7 @@ void FillAccountDetails(
 	menu->addAction(tr::lng_message_details_json(tr::now), [=] {
 		controller->show(Box(AccountJsonBox, controller, user));
 	}, &st::menuIconFile);
+	KeepSubmenusAside(menu);
 	user->updateFull();
 }
 

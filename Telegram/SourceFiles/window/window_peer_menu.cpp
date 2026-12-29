@@ -99,6 +99,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "mainwidget.h"
 #include "media/stories/media_stories_post.h"
 #include "menu/menu_account_details.h"
+#include "menu/menu_chat_details.h"
 #include "menu/menu_check_item.h"
 #include "menu/menu_mark_as_read.h"
 #include "menu/menu_mute.h"
@@ -1123,16 +1124,24 @@ void Filler::addDirectMessages() {
 }
 
 void Filler::addAccountDetails() {
-	const auto user = _peer->asUser();
-	if (!user || !Fork::Enabled(Fork::Option::AccountDetails)) {
+	if (!Fork::Enabled(Fork::Option::AccountDetails) || _topic) {
 		return;
 	}
+	const auto user = _peer->asUser();
 	_addAction(PeerMenuCallback::Args{
-		.text = tr::lng_account_details(tr::now),
+		.text = (user
+			? tr::lng_account_details(tr::now)
+			: _peer->isBroadcast()
+			? tr::lng_chat_details_channel(tr::now)
+			: tr::lng_chat_details_group(tr::now)),
 		.handler = nullptr,
 		.icon = &st::menuIconInfo,
 		.fillSubmenu = [&](not_null<Ui::PopupMenu*> menu) {
-			Menu::FillAccountDetails(menu, user, _controller);
+			if (user) {
+				Menu::FillAccountDetails(menu, user, _controller);
+			} else {
+				Menu::FillChatDetails(menu, _peer, _controller);
+			}
 		},
 		.submenuSt = &st::popupMenuWithIcons,
 	});

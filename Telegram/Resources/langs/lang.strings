@@ -977,7 +977,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_fork_recent_stickers" = "Show all recent stickers";
 "lng_settings_fork_profiles" = "Profiles and contacts";
 "lng_settings_fork_peer_ids" = "Numeric ID in profiles";
-"lng_settings_fork_account_details" = "Account details in profiles";
+"lng_settings_fork_account_details" = "Account, group and channel details";
 "lng_settings_fork_find_by_id" = "Find by ID in the main menu";
 "lng_settings_fork_mutual_contacts" = "Mark mutual contacts";
 "lng_settings_performance" = "Performance";
@@ -2103,6 +2103,28 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_message_details_created" = "Created";
 "lng_message_details_joined" = "Joined";
 "lng_message_details_about" = "Description";
+"lng_message_details_via" = "Via bot";
+"lng_message_details_author" = "Signature";
+"lng_message_details_boosts" = "Boosts of the sender";
+"lng_message_details_stars" = "Paid in Stars";
+
+"lng_chat_details_group" = "Group details";
+"lng_chat_details_channel" = "Channel details";
+"lng_chat_details_general" = "General";
+"lng_chat_details_settings" = "Settings";
+"lng_chat_details_online" = "Online";
+"lng_chat_details_restricted" = "Restricted members";
+"lng_chat_details_banned" = "Banned";
+"lng_chat_details_boost_level" = "Boost level";
+"lng_chat_details_protected" = "Copying and forwarding restricted";
+"lng_chat_details_join_requests" = "Admins approve new members";
+"lng_chat_details_hidden_members" = "Members hidden";
+"lng_chat_details_hidden_history" = "History hidden for new members";
+"lng_chat_details_antispam" = "Aggressive anti-spam";
+"lng_chat_details_topics" = "Topics";
+"lng_chat_details_signatures" = "Signatures of posts";
+"lng_chat_details_paid_messages" = "Stars per message";
+"lng_chat_json_failed" = "Couldn't get this chat from Telegram.";
 
 "lng_account_details" = "Account details";
 "lng_account_details_account" = "Account";
@@ -2123,6 +2145,15 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_account_details_name_changed" = "Name changed";
 "lng_account_details_photo_changed" = "Photo changed";
 "lng_account_details_emoji_status" = "Emoji status ID";
+"lng_account_details_support" = "Telegram support";
+"lng_account_details_unofficial" = "Uses an unofficial app";
+"lng_account_details_restriction" = "Restriction";
+"lng_account_details_close_friend" = "Close friend";
+"lng_account_details_monthly_users" = "Monthly users";
+"lng_account_details_reads_all" = "Reads all group messages";
+"lng_account_details_joins_groups" = "Can join groups";
+"lng_account_details_stars_rating" = "Stars rating";
+"lng_account_details_stars_level" = "Level {level} ({stars} Stars)";
 "lng_account_json_failed" = "Couldn't get this account from Telegram.";
 
 "lng_member_info_role" = "Role";
@@ -2141,6 +2172,19 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_member_info_subscription" = "Subscription until";
 "lng_member_info_admin_rights" = "Admin rights";
 "lng_member_info_permissions" = "Permissions";
+"lng_member_info_messages" = "Messages here";
+"lng_member_info_total" = "Total";
+"lng_member_info_first" = "First message";
+"lng_member_info_last" = "Last message";
+"lng_member_info_photos" = "Photos";
+"lng_member_info_videos" = "Videos";
+"lng_member_info_gifs" = "GIFs";
+"lng_member_info_voices" = "Voice messages";
+"lng_member_info_rounds" = "Video messages";
+"lng_member_info_music" = "Music";
+"lng_member_info_files" = "Files";
+"lng_member_info_links" = "Links";
+"lng_member_info_json" = "JSON";
 "lng_member_info_failed" = "Telegram doesn't show you this information here.";
 "lng_message_shot_title" = "Shot";
 "lng_message_shot_background" = "Background";
@@ -5878,6 +5922,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_context_search_selected" = "Search selected text";
 "lng_context_copy_sticker" = "Copy Sticker";
 "lng_context_copy_emoji_id" = "Copy emoji ID";
+"lng_context_fork_tools" = "Tg Tools";
 "lng_context_member_info" = "Member info";
 "lng_context_save_as_gif" = "Save as .gif";
 "lng_save_as_gif_progress" = "Saving the GIF...";
