@@ -42,6 +42,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
 #include "ui/widgets/popup_menu.h"
+#include "ui/readable_url.h"
 #include "wallet/wallet_address.h"
 #include "wallet/wallet_panel.h"
 #include "window/window_controller.h"
@@ -457,7 +458,7 @@ QString HiddenUrlClickHandler::copyToClipboardText() const {
 	}
 	const auto value = url();
 	const auto external = UrlClickHandler::ExternalUrlFromInternalUrl(value);
-	return external.isEmpty() ? value : external;
+	return external.isEmpty() ? Ui::WithReadableUrls(value) : external;
 }
 
 QString HiddenUrlClickHandler::copyToClipboardContextItemText() const {

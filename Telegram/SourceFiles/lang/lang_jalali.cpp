@@ -55,6 +55,19 @@ base::options::toggle OptionJalaliCalendar({
 	return passed * 30 + std::min(passed, kLongMonths);
 }
 
+[[nodiscard]] QString JalaliWeekday(int index) {
+	switch (index) {
+	case 1: return u"دوشنبه"_q;
+	case 2: return u"سه\u200cشنبه"_q;
+	case 3: return u"چهارشنبه"_q;
+	case 4: return u"پنجشنبه"_q;
+	case 5: return u"جمعه"_q;
+	case 6: return u"شنبه"_q;
+	case 7: return u"یکشنبه"_q;
+	}
+	return u"DAY_ERR"_q;
+}
+
 } // namespace
 
 const char kOptionJalaliCalendar[] = "jalali-calendar";
@@ -182,6 +195,18 @@ int CalendarFirstDayOfWeek() {
 	return static_cast<int>(JalaliCalendar()
 		? Qt::Saturday
 		: QLocale().firstDayOfWeek());
+}
+
+QString CalendarWeekday(QDate date) {
+	return JalaliCalendar()
+		? JalaliWeekday(date.dayOfWeek())
+		: langDayOfWeek(date);
+}
+
+QString CalendarWeekdayShort(int index) {
+	return JalaliCalendar()
+		? JalaliWeekday(index).left(1)
+		: langDayOfWeek(index);
 }
 
 } // namespace Lang

@@ -283,7 +283,7 @@ QString Authorizations::ActiveDateString(TimeId active) {
 		? QLocale().toString(lastTime.time(), QLocale::ShortFormat)
 		: (lastDate.year() == nowDate.year()
 			&& lastDate.weekNumber() == nowDate.weekNumber())
-		? langDayOfWeek(lastDate)
+		? Lang::CalendarWeekday(lastDate)
 		: langDateShort(lastDate);
 }
 

@@ -1152,7 +1152,8 @@ CalendarBox::Title::Title(
 , _st(st)
 , _styleColors(styleColors)
 , _context(context) {
-	const auto dayWidth = st::calendarDaysFont->width(langDayOfWeek(1));
+	const auto dayWidth = st::calendarDaysFont->width(
+		Lang::CalendarWeekdayShort(1));
 	_textLeft = _st.padding.left() + (_st.cellSize.width() - dayWidth) / 2;
 
 	_context->monthValue(
@@ -1239,7 +1240,10 @@ void CalendarBox::Title::paintDayNames(QPainter &p, QRect clip) {
 		if (!rect.intersects(clip)) {
 			continue;
 		}
-		p.drawText(rect, langDayOfWeek(((i - 1) % 7) + 1), style::al_top);
+		p.drawText(
+			rect,
+			Lang::CalendarWeekdayShort(((i - 1) % 7) + 1),
+			style::al_top);
 	}
 }
 
@@ -1546,7 +1550,8 @@ void CalendarBox::monthChanged(QDate month) {
 }
 
 void CalendarBox::resizeEvent(QResizeEvent *e) {
-	const auto dayWidth = st::calendarDaysFont->width(langDayOfWeek(7));
+	const auto dayWidth = st::calendarDaysFont->width(
+		Lang::CalendarWeekdayShort(7));
 	const auto skip = _st.padding.left()
 		+ _st.cellSize.width() * (kDaysInWeek - 1)
 		+ (_st.cellSize.width() - dayWidth) / 2

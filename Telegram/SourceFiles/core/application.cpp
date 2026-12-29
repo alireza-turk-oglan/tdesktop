@@ -328,6 +328,13 @@ void Application::run() {
 
 	style::SetCustomFont(settings().customFontFamily());
 	style::internal::StartFonts();
+#ifdef Q_OS_WIN
+	// Names with rare symbols may show boxes if Qt picks the fonts itself.
+	QFont::insertSubstitutions(u"Open Sans"_q, {
+		u"Segoe UI Symbol"_q,
+		u"Cambria Math"_q,
+	});
+#endif // Q_OS_WIN
 
 	if (!Test::ApplyStartupOverrides()) {
 		Quit();

@@ -62,6 +62,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/wrap/slide_wrap.h"
 #include "ui/wrap/vertical_layout.h"
 #include "ui/painter.h"
+#include "ui/readable_url.h"
 #include "ui/ui_utility.h"
 #include "window/window_session_controller.h"
 
@@ -630,7 +631,8 @@ void EditCaptionBox::setupField() {
 			}
 			return data->hasText();
 		} else if (action == Ui::InputField::MimeAction::Insert) {
-			return fileFromClipboard(data);
+			return fileFromClipboard(data)
+				|| Ui::PasteWithReadableUrls(_field.get(), data);
 		}
 		Unexpected("Action in MimeData hook.");
 	});

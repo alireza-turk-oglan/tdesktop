@@ -20,7 +20,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "mtproto/details/mtproto_dump_to_text.h"
 #include "mtproto/sender.h"
 #include "ui/text/text_entity.h"
-#include "ui/text/text_utilities.h"
 #include "ui/widgets/labels.h"
 #include "ui/wrap/vertical_layout.h"
 #include "ui/ui_utility.h"
@@ -216,9 +215,7 @@ void MessageJsonBox(
 			label->setText(tr::lng_message_json_failed(tr::now));
 			return;
 		}
-		label->setMarkedText(Ui::Text::Wrapped(
-			{ KeepIndent(state->json) },
-			EntityType::Code));
+		label->setText(KeepIndent(state->json));
 		box->clearButtons();
 		box->addButton(tr::lng_message_json_copy(), [=] {
 			TextUtilities::SetClipboardText(
