@@ -18,7 +18,7 @@ on:
         type: string
         required: true
       version:
-        description: AppVersionStrSmall, like 7.5.4.
+        description: AppVersionStr, like 7.5.4.
         type: string
         required: true
       counter:

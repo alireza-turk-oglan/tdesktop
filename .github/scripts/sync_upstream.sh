@@ -12,7 +12,7 @@ TAG=$1
 UPSTREAM=${UPSTREAM:-https://github.com/telegramdesktop/tdesktop.git}
 WORKFLOWS=.github/workflows
 
-current=v$(sed -n 's/^AppVersionStrSmall *//p' Telegram/build/version | tr -d '\r')
+current=v$(sed -n 's/^AppVersionStr *//p' Telegram/build/version | tr -d '\r')
 git fetch --quiet --no-tags "$UPSTREAM" \
   "+refs/tags/$current:refs/upstream/current" \
   "+refs/tags/$TAG:refs/upstream/next"

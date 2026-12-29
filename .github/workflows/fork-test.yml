@@ -61,7 +61,7 @@ jobs:
 
           # The name of a run can't be changed after it starts, so the version
           # is passed to a new run, which has it in the name.
-          VERSION=$(version AppVersionStrSmall)
+          VERSION=$(version AppVersionStr)
           if [ -z "$TITLE_VERSION" ]; then
             gh workflow run fork-test.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f version="$VERSION" -f clean="$CLEAN"
             echo "Started the build of $VERSION."

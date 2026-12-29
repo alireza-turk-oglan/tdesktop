@@ -57,6 +57,10 @@ struct DumpToTextBuffer {
 		return add("[ERROR] (").add(problem).add(")");
 	}
 
+	void hideNextLeaf() {
+		hideLeaf = true;
+	}
+
 	void ensureLength(int32 add) {
 		if (size + add <= alloced) return;
 
@@ -75,6 +79,7 @@ struct DumpToTextBuffer {
 	int size = 0;
 	int alloced = 0;
 	bool fullBytes = false; // By default long binary data is cut.
+	bool hideLeaf = false;
 
 };
 
