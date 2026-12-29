@@ -68,6 +68,11 @@ Toggle OptionPeerIds({
 	.name = "Numeric ID in profiles",
 	.defaultValue = true,
 });
+Toggle OptionAccountDetails({
+	.id = "fork-account-details",
+	.name = "Account details in profiles",
+	.defaultValue = true,
+});
 Toggle OptionFindById({
 	.id = "fork-find-by-id",
 	.name = "Find by ID in the main menu",
@@ -111,6 +116,7 @@ Toggle OptionStrangerLinks({
 	case Option::TurkDownloader: return OptionTurkDownloader;
 	case Option::ForwardsCount: return OptionForwardsCount;
 	case Option::PeerIds: return OptionPeerIds;
+	case Option::AccountDetails: return OptionAccountDetails;
 	case Option::FindById: return OptionFindById;
 	case Option::MutualContacts: return OptionMutualContacts;
 	case Option::HighQualityVoice: return OptionHighQualityVoice;

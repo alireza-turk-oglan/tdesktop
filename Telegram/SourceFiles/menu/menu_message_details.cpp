@@ -7,7 +7,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "menu/menu_message_details.h"
 
-#include "base/unixtime.h"
 #include "boxes/message_json_box.h"
 #include "data/data_changes.h"
 #include "data/data_channel.h"
@@ -23,13 +22,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history.h"
 #include "history/history_item.h"
 #include "history/history_item_components.h"
-#include "lang/lang_jalali.h"
 #include "lang/lang_keys.h"
 #include "lang/lang_tag.h"
 #include "main/main_session.h"
+#include "menu/menu_details_list.h"
 #include "ui/text/format_values.h"
-#include "ui/text/text_entity.h"
-#include "ui/text/text_utilities.h"
 #include "ui/widgets/popup_menu.h"
 #include "window/window_session_controller.h"
 #include "styles/style_chat.h"
@@ -37,72 +34,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace Menu {
 namespace {
-
-struct Detail {
-	QString label;
-	QString value;
-	QString readable; // Shown instead of the value, if any.
-};
-
-[[nodiscard]] QString FormatDate(TimeId date) {
-	const auto parsed = base::unixtime::parse(date);
-	return langDateShort(parsed.date())
-		+ ' '
-		+ parsed.time().toString(u"HH:mm:ss"_q);
-}
-
-[[nodiscard]] QString FormatApiField(const Data::ApiField &field) {
-	switch (field.type) {
-	case Data::ApiFieldType::Date:
-		return FormatDate(field.value.toInt());
-	case Data::ApiFieldType::Size:
-		return Ui::FormatSizeText(field.value.toLongLong());
-	}
-	return QString();
-}
-
-class Details final {
-public:
-	void add(const tr::phrase<> &label, const QString &value) {
-		if (!value.isEmpty()) {
-			_list.push_back({ label(tr::now), value });
-		}
-	}
-	void add(std::vector<Data::ApiField> &&fields) {
-		for (const auto &field : fields) {
-			_list.push_back({
-				field.name,
-				field.value,
-				FormatApiField(field),
-			});
-		}
-	}
-	void addCount(const tr::phrase<> &label, int count) {
-		if (count > 0) {
-			add(label, Lang::FormatCountDecimal(count));
-		}
-	}
-	void addPeer(
-			const tr::phrase<> &label,
-			const tr::phrase<> &idLabel,
-			not_null<PeerData*> peer) {
-		add(label, peer->name());
-		add(idLabel, Data::BotApiPeerId(peer));
-	}
-
-	[[nodiscard]] const std::vector<Detail> &list() const {
-		return _list;
-	}
-
-private:
-	std::vector<Detail> _list;
-
-};
-
-[[nodiscard]] QString FormatUsername(not_null<PeerData*> peer) {
-	const auto username = peer->username();
-	return username.isEmpty() ? QString() : ('@' + username);
-}
 
 [[nodiscard]] QString FormatResolution(QSize size) {
 	return QString::number(size.width())
@@ -136,13 +67,13 @@ private:
 		from);
 	result.add(
 		tr::lng_message_details_from_username,
-		FormatUsername(from));
-	result.add(tr::lng_message_details_sent, FormatDate(item->date()));
+		FormatDetailsUsername(from));
+	result.add(tr::lng_message_details_sent, FormatDetailsDate(item->date()));
 	if (const auto edited = item->Get<HistoryMessageEdited>()) {
 		if (edited->date) {
 			result.add(
 				tr::lng_message_details_edited,
-				FormatDate(edited->date));
+				FormatDetailsDate(edited->date));
 		}
 	}
 	if (const auto forwarded = item->Get<HistoryMessageForwarded>()) {
@@ -159,7 +90,7 @@ private:
 		if (forwarded->originalDate) {
 			result.add(
 				tr::lng_message_details_original,
-				FormatDate(forwarded->originalDate));
+				FormatDetailsDate(forwarded->originalDate));
 		}
 	}
 	if (const auto views = item->Get<HistoryMessageViews>()) {
@@ -248,7 +179,7 @@ private:
 	const auto username = peer->username();
 	result.add(
 		tr::lng_message_details_from_username,
-		FormatUsername(peer));
+		FormatDetailsUsername(peer));
 	if (!username.isEmpty()) {
 		result.add(
 			tr::lng_message_details_chat_link,
@@ -266,7 +197,7 @@ private:
 		if (chat->date > 0) {
 			result.add(
 				tr::lng_message_details_created,
-				FormatDate(chat->date));
+				FormatDetailsDate(chat->date));
 		}
 	} else if (const auto channel = peer->asChannel()) {
 		if (channel->membersCountKnown()) {
@@ -293,50 +224,11 @@ private:
 				((channel->amIn() && !channel->amCreator())
 					? tr::lng_message_details_joined
 					: tr::lng_message_details_created),
-				FormatDate(channel->date));
+				FormatDetailsDate(channel->date));
 		}
 	}
 	result.add(tr::lng_message_details_about, peer->about());
 	return result;
-}
-
-void FillSubmenu(
-		not_null<Ui::PopupMenu*> menu,
-		const Details &details,
-		not_null<Window::SessionController*> controller) {
-	const auto copy = [=](const QString &text) {
-		return [=] {
-			TextUtilities::SetClipboardText(TextForMimeData::Simple(text));
-			controller->showToast(tr::lng_text_copied(tr::now));
-		};
-	};
-	const auto &font = menu->st().menu.itemStyle.font;
-	auto all = QStringList();
-	for (const auto &[label, value, readable] : details.list()) {
-		if (value.isEmpty()) {
-			menu->addAction(
-				label + '\t' + tr::lng_message_details_bot_only(tr::now),
-				Fn<void()>(),
-				&st::menuIconCopy)->setEnabled(false);
-			continue;
-		}
-		menu->addAction(
-			label + '\t' + font->elided(
-				readable.isEmpty() ? value.simplified() : readable,
-				st::messageDetailsValueWidth,
-				Qt::ElideMiddle),
-			copy(value),
-			&st::menuIconCopy);
-		all.push_back(label
-			+ u": "_q
-			+ value
-			+ (readable.isEmpty() ? QString() : (u" ("_q + readable + ')')));
-	}
-	menu->addSeparator();
-	menu->addAction(
-		tr::lng_message_details_copy_all(tr::now),
-		copy(all.join('\n')),
-		&st::menuIconCopy);
 }
 
 } // namespace
@@ -359,12 +251,12 @@ void AddMessageDetailsAction(
 			st::messageDetailsMenu);
 	};
 
-	FillSubmenu(
+	FillDetailsSubmenu(
 		addSection(tr::lng_message_details_message, st::menuIconChatBubble),
 		CollectMessage(item),
 		controller);
 	if (const auto file = CollectFile(item); !file.list().empty()) {
-		FillSubmenu(
+		FillDetailsSubmenu(
 			addSection(tr::lng_message_details_media, st::menuIconFile),
 			file,
 			controller);
@@ -376,7 +268,7 @@ void AddMessageDetailsAction(
 			std::vector<Data::ApiField> &&fields) {
 		auto list = Details();
 		list.add(std::move(fields));
-		FillSubmenu(
+		FillDetailsSubmenu(
 			addSection(title, st::menuIconInfo),
 			list,
 			controller);
@@ -416,7 +308,7 @@ void AddMessageDetailsAction(
 	const auto section = peer->isBroadcast()
 		? addSection(tr::lng_message_details_channel, st::menuIconChannel)
 		: addSection(tr::lng_message_details_group, st::menuIconGroups);
-	FillSubmenu(section, CollectChat(item), controller);
+	FillDetailsSubmenu(section, CollectChat(item), controller);
 
 	addTechnical();
 
@@ -429,7 +321,7 @@ void AddMessageDetailsAction(
 		const auto item = owner->message(itemId);
 		if (item && section->isHidden()) {
 			section->clearActions();
-			FillSubmenu(section, CollectChat(item), controller);
+			FillDetailsSubmenu(section, CollectChat(item), controller);
 		}
 	}, section->lifetime());
 	peer->updateFull();

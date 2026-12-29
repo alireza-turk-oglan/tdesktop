@@ -222,6 +222,12 @@ void BuildProfiles(SectionBuilder &builder) {
 		{ u"id"_q });
 	AddToggle(
 		builder,
+		u"fork/account_details"_q,
+		tr::lng_settings_fork_account_details(),
+		Option::AccountDetails,
+		{ u"info"_q, u"json"_q });
+	AddToggle(
+		builder,
 		u"fork/find_by_id"_q,
 		tr::lng_settings_fork_find_by_id(),
 		Option::FindById,

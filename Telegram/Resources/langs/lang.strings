@@ -13,7 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_menu_news" = "News";
 "lng_menu_settings" = "Settings";
 "lng_menu_about" = "About";
-"lng_menu_fork_version" = "Version {version}";
+"lng_menu_fork_version" = "V{version}";
 "lng_menu_update" = "Update";
 "lng_menu_night_mode" = "Night Mode";
 "lng_menu_add_account" = "Add Account";
@@ -976,6 +976,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_fork_recent_stickers" = "Show all recent stickers";
 "lng_settings_fork_profiles" = "Profiles and contacts";
 "lng_settings_fork_peer_ids" = "Numeric ID in profiles";
+"lng_settings_fork_account_details" = "Account details in profiles";
 "lng_settings_fork_find_by_id" = "Find by ID in the main menu";
 "lng_settings_fork_mutual_contacts" = "Mark mutual contacts";
 "lng_settings_performance" = "Performance";
@@ -2101,6 +2102,26 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_message_details_created" = "Created";
 "lng_message_details_joined" = "Joined";
 "lng_message_details_about" = "Description";
+
+"lng_account_details" = "Account details";
+"lng_account_details_account" = "Account";
+"lng_account_details_profile" = "Profile";
+"lng_account_details_usernames" = "Usernames";
+"lng_account_details_user" = "User";
+"lng_account_details_bot" = "Bot";
+"lng_account_details_premium" = "Premium";
+"lng_account_details_verified" = "Verified";
+"lng_account_details_scam" = "Scam";
+"lng_account_details_fake" = "Fake";
+"lng_account_details_contact" = "Contact";
+"lng_account_details_mutual" = "Mutual";
+"lng_account_details_photo_dc" = "Data center of the photo";
+"lng_account_details_last_seen" = "Last seen";
+"lng_account_details_gifts" = "Gifts";
+"lng_account_details_country" = "Country of the number";
+"lng_account_details_name_changed" = "Name changed";
+"lng_account_details_photo_changed" = "Photo changed";
+"lng_account_json_failed" = "Couldn't get this account from Telegram.";
 "lng_message_shot_title" = "Shot";
 "lng_message_shot_background" = "Background";
 "lng_message_shot_date" = "Date";
