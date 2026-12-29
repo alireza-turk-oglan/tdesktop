@@ -59,7 +59,7 @@ template <typename Object>
 }
 
 [[nodiscard]] QString ErrorJson(const MTP::Error &error) {
-	return u"{\n    \"error_code\": %1,\n    \"error_message\": \"%2\"\n}"_q
+	return u"{\n  \"error_code\": %1,\n  \"error_message\": \"%2\"\n}"_q
 		.arg(error.code())
 		.arg(error.type());
 }
@@ -70,8 +70,8 @@ template <typename Object>
 	for (const auto &[name, json] : info->responses) {
 		if (!json.isEmpty()) {
 			auto nested = json;
-			nested.replace('\n', u"\n    "_q);
-			parts.push_back(u"    \""_q + name + u"\": "_q + nested);
+			nested.replace('\n', u"\n  "_q);
+			parts.push_back(u"  \""_q + name + u"\": "_q + nested);
 		}
 	}
 	return parts.isEmpty()
