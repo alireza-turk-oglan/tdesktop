@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/unixtime.h"
 #include "boxes/copy_text_part_box.h"
 #include "boxes/delete_messages_box.h"
+#include "boxes/member_info_box.h"
 #include "boxes/message_shot_box.h"
 #include "boxes/moderate_messages_box.h"
 #include "boxes/pin_messages_box.h"
@@ -84,6 +85,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "menu/menu_item_download_files.h"
 #include "menu/menu_item_rate_transcribe.h"
 #include "menu/menu_item_rate_transcribe_session.h"
+#include "menu/menu_emoji_ids.h"
 #include "menu/menu_message_details.h"
 #include "menu/menu_save_as_gif.h"
 #include "menu/menu_search_selected.h"
@@ -3141,6 +3143,8 @@ void AddMessageInfoActions(
 	const auto history = item->history();
 	const auto from = item->from();
 	AddCopyTextPartAction(menu, controller, { itemId });
+	::Menu::AddCopyEmojiIdsAction(menu, item, controller);
+	AddMemberInfoAction(menu, history->peer, from, controller->uiShow());
 	if (Fork::Enabled(Fork::Option::MessagesFrom)
 		&& (history->peer->isChat() || history->peer->isMegagroup())
 		&& from != history->peer) {

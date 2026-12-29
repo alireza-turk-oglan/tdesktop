@@ -968,6 +968,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_fork_fast_transfers_about" = "Uses more connections at the same time. Telegram still limits the speed of accounts without Premium. Turn this off if your connection gets unstable.";
 "lng_settings_fork_menus" = "Message menu";
 "lng_settings_fork_messages_from" = "Messages of one person in groups";
+"lng_settings_fork_member_info" = "Member info in groups and channels";
 "lng_settings_fork_messages" = "Messages and stickers";
 "lng_settings_fork_forwards_count" = "Forwards count on channel posts";
 "lng_settings_fork_high_quality_voice" = "High quality voice messages";
@@ -2121,7 +2122,26 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_account_details_country" = "Country of the number";
 "lng_account_details_name_changed" = "Name changed";
 "lng_account_details_photo_changed" = "Photo changed";
+"lng_account_details_emoji_status" = "Emoji status ID";
 "lng_account_json_failed" = "Couldn't get this account from Telegram.";
+
+"lng_member_info_role" = "Role";
+"lng_member_info_tag" = "Tag";
+"lng_member_info_owner" = "Owner";
+"lng_member_info_admin" = "Admin";
+"lng_member_info_member" = "Member";
+"lng_member_info_restricted" = "Restricted member";
+"lng_member_info_left" = "Not a member";
+"lng_member_info_banned" = "Banned";
+"lng_member_info_promoted_date" = "Admin since";
+"lng_member_info_promoted_by" = "Promoted by";
+"lng_member_info_restricted_date" = "Restricted on";
+"lng_member_info_restricted_by" = "Restricted by";
+"lng_member_info_invited_by" = "Added by";
+"lng_member_info_subscription" = "Subscription until";
+"lng_member_info_admin_rights" = "Admin rights";
+"lng_member_info_permissions" = "Permissions";
+"lng_member_info_failed" = "Telegram doesn't show you this information here.";
 "lng_message_shot_title" = "Shot";
 "lng_message_shot_background" = "Background";
 "lng_message_shot_date" = "Date";
@@ -5857,6 +5877,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_context_copy_text_part" = "Copy part of text";
 "lng_context_search_selected" = "Search selected text";
 "lng_context_copy_sticker" = "Copy Sticker";
+"lng_context_copy_emoji_id" = "Copy emoji ID";
+"lng_context_member_info" = "Member info";
 "lng_context_save_as_gif" = "Save as .gif";
 "lng_save_as_gif_progress" = "Saving the GIF...";
 "lng_save_as_gif_done" = "The GIF is saved.";
