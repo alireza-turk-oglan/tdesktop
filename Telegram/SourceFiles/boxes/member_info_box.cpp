@@ -45,9 +45,9 @@ struct Info {
 	}
 
 	MTP::Sender api;
-	Member member;
-	QString json;
+	std::optional<Member> member; // Empty if the server doesn't show it.
 	Menu::Details messages;
+	std::vector<std::pair<QString, QString>> responses;
 	bool loading = false;
 };
 
@@ -56,6 +56,27 @@ template <typename Object>
 	auto buffer = mtpBuffer();
 	object.write(buffer);
 	return ApiObjectJson(buffer);
+}
+
+[[nodiscard]] QString ErrorJson(const MTP::Error &error) {
+	return u"{\n    \"error_code\": %1,\n    \"error_message\": \"%2\"\n}"_q
+		.arg(error.code())
+		.arg(error.type());
+}
+
+// All the responses in one object, by the names of the requests.
+[[nodiscard]] QString JoinResponses(not_null<const Info*> info) {
+	auto parts = QStringList();
+	for (const auto &[name, json] : info->responses) {
+		if (!json.isEmpty()) {
+			auto nested = json;
+			nested.replace('\n', u"\n    "_q);
+			parts.push_back(u"    \""_q + name + u"\": "_q + nested);
+		}
+	}
+	return parts.isEmpty()
+		? QString()
+		: (u"{\n"_q + parts.join(u",\n"_q) + u"\n}"_q);
 }
 
 [[nodiscard]] Member FromChannel(
@@ -255,9 +276,12 @@ void AppendDetails(TextWithEntities &text, const Menu::Details &details) {
 		not_null<PeerData*> peer,
 		not_null<UserData*> user,
 		not_null<const Info*> info) {
-	const auto &member = info->member;
 	auto result = TextWithEntities();
-	AppendDetails(result, CollectDetails(peer, user, member));
+	if (info->member) {
+		AppendDetails(result, CollectDetails(peer, user, *info->member));
+	} else {
+		result.append(tr::lng_member_info_failed(tr::now));
+	}
 	if (info->loading || !info->messages.list().empty()) {
 		result.append(u"\n\n"_q);
 		result.append(tr::bold(tr::lng_member_info_messages(tr::now)));
@@ -267,7 +291,9 @@ void AppendDetails(TextWithEntities &text, const Menu::Details &details) {
 			AppendDetails(result, info->messages);
 		}
 	}
-	const auto rights = RightsText(peer, user, member);
+	const auto rights = info->member
+		? RightsText(peer, user, *info->member)
+		: TextWithEntities();
 	if (!rights.empty()) {
 		result.append(u"\n\n"_q).append(rights);
 	}
@@ -283,8 +309,10 @@ void Search(
 		not_null<PeerData*> peer,
 		not_null<UserData*> user,
 		const Filter &filter,
+		const QString &name,
 		bool oldest,
 		Parsed done) {
+	const auto key = u"messages.search (%1)"_q.arg(name);
 	using Flag = MTPmessages_Search::Flag;
 	info->api.request(MTPmessages_Search(
 		MTP_flags(Flag::f_from_id),
@@ -304,6 +332,7 @@ void Search(
 		MTP_int(0), // min_id
 		MTP_long(0) // hash
 	)).done([=](const MTPmessages_Messages &result) {
+		info->responses.emplace_back(key, ToJson(result));
 		result.match([&](const MTPDmessages_messagesNotModified &) {
 			done(0, 0);
 		}, [&](const auto &data) {
@@ -315,7 +344,8 @@ void Search(
 				done(data.vcount().v, date);
 			}
 		});
-	}).fail([=] {
+	}).fail([=](const MTP::Error &error) {
+		info->responses.emplace_back(key, ErrorJson(error));
 		done(0, 0);
 	}).send();
 }
@@ -329,27 +359,62 @@ void RequestCounts(
 		Fn<void()> done) {
 	struct Row {
 		Filter filter;
+		QString name;
 		tr::phrase<> label;
 	};
 	const auto rows = std::array{
-		Row{ MTP_inputMessagesFilterPhotos(), tr::lng_member_info_photos },
-		Row{ MTP_inputMessagesFilterVideo(), tr::lng_member_info_videos },
-		Row{ MTP_inputMessagesFilterGif(), tr::lng_member_info_gifs },
-		Row{ MTP_inputMessagesFilterVoice(), tr::lng_member_info_voices },
-		Row{ MTP_inputMessagesFilterRoundVideo(), tr::lng_member_info_rounds },
-		Row{ MTP_inputMessagesFilterMusic(), tr::lng_member_info_music },
-		Row{ MTP_inputMessagesFilterDocument(), tr::lng_member_info_files },
-		Row{ MTP_inputMessagesFilterUrl(), tr::lng_member_info_links },
+		Row{
+			MTP_inputMessagesFilterPhotos(),
+			u"photos"_q,
+			tr::lng_member_info_photos,
+		},
+		Row{
+			MTP_inputMessagesFilterVideo(),
+			u"videos"_q,
+			tr::lng_member_info_videos,
+		},
+		Row{
+			MTP_inputMessagesFilterGif(),
+			u"gifs"_q,
+			tr::lng_member_info_gifs,
+		},
+		Row{
+			MTP_inputMessagesFilterVoice(),
+			u"voice"_q,
+			tr::lng_member_info_voices,
+		},
+		Row{
+			MTP_inputMessagesFilterRoundVideo(),
+			u"round videos"_q,
+			tr::lng_member_info_rounds,
+		},
+		Row{
+			MTP_inputMessagesFilterMusic(),
+			u"music"_q,
+			tr::lng_member_info_music,
+		},
+		Row{
+			MTP_inputMessagesFilterDocument(),
+			u"files"_q,
+			tr::lng_member_info_files,
+		},
+		Row{
+			MTP_inputMessagesFilterUrl(),
+			u"links"_q,
+			tr::lng_member_info_links,
+		},
 	};
 	if (index == int(rows.size())) {
 		done();
 		return;
 	}
-	const auto label = rows[index].label;
-	Search(info, peer, user, rows[index].filter, false, [=](int count, TimeId) {
+	const auto &row = rows[index];
+	const auto label = row.label;
+	const auto parsed = [=](int count, TimeId) {
 		info->messages.addCount(label, count);
 		RequestCounts(info, peer, user, index + 1, done);
-	});
+	};
+	Search(info, peer, user, row.filter, row.name, false, parsed);
 }
 
 void RequestMessages(
@@ -358,13 +423,13 @@ void RequestMessages(
 		not_null<UserData*> user,
 		Fn<void()> done) {
 	const auto empty = MTP_inputMessagesFilterEmpty();
-	Search(info, peer, user, empty, false, [=](int count, TimeId last) {
+	const auto total = [=](int count, TimeId last) {
 		if (!count) {
 			done();
 			return;
 		}
 		info->messages.addCount(tr::lng_member_info_total, count);
-		Search(info, peer, user, empty, true, [=](int, TimeId first) {
+		const auto parsed = [=](int, TimeId first) {
 			if (first) {
 				info->messages.add(
 					tr::lng_member_info_first,
@@ -376,8 +441,27 @@ void RequestMessages(
 					Menu::FormatDetailsDate(last));
 			}
 			RequestCounts(info, peer, user, 0, done);
-		});
-	});
+		};
+		Search(info, peer, user, empty, u"first"_q, true, parsed);
+	};
+	Search(info, peer, user, empty, u"all"_q, false, total);
+}
+
+void RequestUser(
+		not_null<Info*> info,
+		not_null<UserData*> user,
+		Fn<void()> done) {
+	const auto finish = [=](const QString &json) {
+		info->responses.emplace_back(u"users.getFullUser"_q, json);
+		done();
+	};
+	info->api.request(MTPusers_GetFullUser(
+		user->inputUser()
+	)).done([=](const MTPusers_UserFull &result) {
+		finish(ToJson(result));
+	}).fail([=](const MTP::Error &error) {
+		finish(ErrorJson(error));
+	}).send();
 }
 
 } // namespace
@@ -399,16 +483,23 @@ void MemberInfoBox(
 	const auto refresh = [=] {
 		label->setMarkedText(ComposeText(peer, user, info));
 	};
-	const auto show = [=](const Member &member) {
-		info->member = member;
-		info->loading = !peer->isBroadcast();
+	const auto finish = [=] {
+		info->loading = false;
 		refresh();
-		if (info->loading) {
-			RequestMessages(info, peer, user, [=] {
-				info->loading = false;
-				refresh();
+		const auto json = JoinResponses(info);
+		if (!json.isEmpty()) {
+			box->addLeftButton(tr::lng_member_info_json(), [=] {
+				box->uiShow()->show(Box(JsonBox, &peer->session(), json));
 			});
 		}
+	};
+	const auto show = [=](std::optional<Member> member, const QString &json) {
+		info->member = std::move(member);
+		info->loading = !peer->isBroadcast();
+		info->responses.emplace_back((peer->isChannel()
+			? u"channels.getParticipant"_q
+			: u"messages.getFullChat (participant)"_q), json);
+		refresh();
 		box->clearButtons();
 		box->addButton(tr::lng_message_json_copy(), [=] {
 			TextUtilities::SetClipboardText(
@@ -416,15 +507,19 @@ void MemberInfoBox(
 			box->uiShow()->showToast(tr::lng_text_copied(tr::now));
 		});
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-		if (!info->json.isEmpty()) {
-			box->addLeftButton(tr::lng_member_info_json(), [=] {
-				box->uiShow()->show(
-					Box(JsonBox, &peer->session(), info->json));
-			});
-		}
+		RequestUser(info, user, [=] {
+			if (info->loading) {
+				RequestMessages(info, peer, user, finish);
+			} else {
+				finish();
+			}
+		});
 	};
-	const auto fail = [=] {
-		label->setText(tr::lng_member_info_failed(tr::now));
+	const auto fail = [=](const MTP::Error &error) {
+		const auto left = (error.type() == u"USER_NOT_PARTICIPANT"_q);
+		show(
+			left ? Member{ .type = Type::Left } : std::optional<Member>(),
+			ErrorJson(error));
 	};
 	if (const auto channel = peer->asChannel()) {
 		info->api.request(MTPchannels_GetParticipant(
@@ -434,15 +529,8 @@ void MemberInfoBox(
 			const auto &data = result.data();
 			peer->owner().processUsers(data.vusers());
 			peer->owner().processChats(data.vchats());
-			info->json = ToJson(result);
-			show(FromChannel(data.vparticipant(), user));
-		}).fail([=](const MTP::Error &error) {
-			if (error.type() == u"USER_NOT_PARTICIPANT"_q) {
-				show({ .type = Type::Left });
-			} else {
-				fail();
-			}
-		}).send();
+			show(FromChannel(data.vparticipant(), user), ToJson(result));
+		}).fail(fail).send();
 	} else if (const auto chat = peer->asChat()) {
 		info->api.request(MTPmessages_GetFullChat(
 			chat->inputChat()
@@ -450,15 +538,9 @@ void MemberInfoBox(
 			const auto &data = result.data();
 			peer->owner().processUsers(data.vusers());
 			peer->owner().processChats(data.vchats());
-			if (const auto member = FromChat(
-					data.vfull_chat(),
-					chat,
-					user,
-					info->json)) {
-				show(*member);
-			} else {
-				fail();
-			}
+			auto json = QString();
+			auto member = FromChat(data.vfull_chat(), chat, user, json);
+			show(std::move(member), json);
 		}).fail(fail).send();
 	}
 }
