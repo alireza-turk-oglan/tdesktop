@@ -48,6 +48,7 @@ jobs:
       commit: ${{ steps.sync.outputs.commit }}
       base: ${{ steps.sync.outputs.base }}
       version: ${{ steps.sync.outputs.version }}
+      fork_version: ${{ steps.sync.outputs.fork_version }}
     steps:
       - name: Clone.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -104,6 +105,17 @@ jobs:
             exit 0
           fi
 
+          # Each release adds one to the last part of the released version of
+          # the fork. A higher version in .github/fork_version is used as is.
+          FORK_VERSION=$(tr -d '\r\n' < .github/fork_version)
+          if [ -n "$(gh release list --exclude-pre-releases --repo "$GITHUB_REPOSITORY" --json tagName --jq '.[].tagName')" ]; then
+            LAST=$(curl -fsSL --retry 5 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/update.json" | jq -r '.fork_version // empty')
+            if [ -n "$LAST" ]; then
+              NEXT=${LAST%.*}.$((${LAST##*.} + 1))
+              FORK_VERSION=$(printf '%s\n' "$FORK_VERSION" "$NEXT" | sort -V | tail -n 1)
+            fi
+          fi
+
           # dev moves only after this exact commit was built successfully.
           git push --force origin HEAD:refs/heads/fork-candidate
           {
@@ -111,6 +123,7 @@ jobs:
             echo "commit=$(git rev-parse HEAD)"
             echo "base=$(version AppVersion)"
             echo "version=$VERSION"
+            echo "fork_version=$FORK_VERSION"
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -125,6 +138,7 @@ jobs:
       base: ${{ needs.sync.outputs.base }}
       version: ${{ needs.sync.outputs.version }}
       counter: ${{ github.run_number }}
+      fork_version: ${{ needs.sync.outputs.fork_version }}
       clean: ${{ inputs.clean || false }}
     secrets: inherit
 
