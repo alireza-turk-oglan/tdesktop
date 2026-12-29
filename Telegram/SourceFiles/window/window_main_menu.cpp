@@ -385,15 +385,16 @@ MainMenu::MainMenu(
 		auto text = tr::link(
 			Core::ForkRepositoryName(),
 			Core::ForkRepositoryUrl());
-		// Local builds have no build number.
-		if (Core::CanaryBuildCounter > 0) {
+		// Local builds have no version of the fork.
+		if (const auto version = QString::fromLatin1(Core::ForkVersion)
+			; !version.isEmpty()) {
 			text.append(QChar(' '))
 				.append(QChar(8211))
 				.append(QChar(' '))
-				.append(tr::lng_menu_fork_build(
+				.append(tr::lng_menu_fork_version(
 					tr::now,
-					lt_number,
-					QString::number(Core::CanaryBuildCounter)));
+					lt_version,
+					version));
 		}
 		fork->setMarkedText(text);
 		fork->setLinksTrusted();

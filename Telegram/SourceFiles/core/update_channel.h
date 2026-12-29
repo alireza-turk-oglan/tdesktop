@@ -40,6 +40,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #define TDESKTOP_FORK_UPDATE_URL ""
 #endif // TDESKTOP_FORK_UPDATE_URL
 
+#ifndef TDESKTOP_FORK_VERSION
+#define TDESKTOP_FORK_VERSION ""
+#endif // TDESKTOP_FORK_VERSION
+
 namespace Core {
 
 inline constexpr auto BuildUpdateChannel = Updates::Channel(
@@ -51,6 +55,7 @@ inline constexpr auto BuildIsCanary
 
 inline constexpr char ForkUpdateUrl[] = TDESKTOP_FORK_UPDATE_URL;
 inline constexpr auto BuildIsFork = (sizeof(ForkUpdateUrl) > 1);
+inline constexpr char ForkVersion[] = TDESKTOP_FORK_VERSION;
 
 // https://github.com/{owner}/{repository}
 [[nodiscard]] inline QString ForkRepositoryUrl() {

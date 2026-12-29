@@ -37,6 +37,7 @@ jobs:
       base: ${{ steps.branch.outputs.base }}
       version: ${{ steps.branch.outputs.version }}
       counter: ${{ steps.branch.outputs.counter }}
+      fork_version: ${{ steps.branch.outputs.fork_version }}
     steps:
       - name: Clone.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -70,13 +71,16 @@ jobs:
 
           # The same counter as in the current stable release, so a test app
           # is replaced only by a stable release that is newer than it.
-          COUNTER=$(curl -fsSL "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/update.json" | jq -er .win64.stable.counter) || COUNTER=1
+          FEED=$(curl -fsSL "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/update.json") || FEED='{}'
+          COUNTER=$(jq -er .win64.stable.counter <<< "$FEED") || COUNTER=1
+          FORK_VERSION=$(jq -r '.fork_version // empty' <<< "$FEED")
           {
             echo "build=true"
             echo "commit=$(git rev-parse HEAD)"
             echo "base=$(version AppVersion)"
             echo "version=$VERSION"
             echo "counter=$COUNTER"
+            echo "fork_version=$FORK_VERSION"
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -91,6 +95,7 @@ jobs:
       base: ${{ needs.sync.outputs.base }}
       version: ${{ needs.sync.outputs.version }}
       counter: ${{ needs.sync.outputs.counter }}
+      fork_version: ${{ needs.sync.outputs.fork_version }}
       clean: ${{ inputs.clean || false }}
     secrets: inherit
 
