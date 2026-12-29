@@ -4,7 +4,7 @@ Version {fork_version} of this fork, based on Telegram Desktop {version}, for 64
 
 - Numeric ID of users, groups and channels in the profile, click to copy.
 - Account details in the menu of a profile: the ID, usernames, Premium, data center of the photo, registration month and more, as far as Telegram sends them, also as JSON.
-- Account details also show the Stars rating, a restriction and an unofficial app, if Telegram marks one.
+- Account details also show the Stars rating, a restriction, an unofficial app if Telegram marks one, and if you can message, call or send voice messages to the person.
 - Group details and Channel details in the menu of a profile, also as JSON.
 - Member info counts the messages, photos, videos, voice messages, files and links of the person in a group, and has a JSON button.
 - The additions to the message menu are together in Tg Tools, and submenus avoid covering each other.
@@ -29,6 +29,7 @@ Version {fork_version} of this fork, based on Telegram Desktop {version}, for 64
 - Links can be sent without a preview, turn it on in Tg Settings.
 - Links and inline buttons from people who aren't in your contacts work right away, can be turned off in Tg Settings.
 - Downloads and uploads use more connections at the same time.
+- Names with fancy letters and symbols are shown in full, with a font that comes with the app.
 - Videos show their size also where saving is restricted.
 - The version of the fork in the main menu.
 - All of these options are in one place, Tg Settings in the main menu, with one that blurs your own phone number.

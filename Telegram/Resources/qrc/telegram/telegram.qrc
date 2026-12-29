@@ -100,4 +100,8 @@
     <file alias="default_shortcuts-custom.json">../../default_shortcuts-custom.json</file>
     <file alias="org.telegram.desktop.desktop">../../../../lib/xdg/org.telegram.desktop.desktop</file>
   </qresource>
+  <qresource prefix="/fork">
+    <file alias="fonts/TgSymbols-Regular.ttf">../../fonts/TgSymbols-Regular.ttf</file>
+    <file alias="fonts/TgSymbols-SemiBold.ttf">../../fonts/TgSymbols-SemiBold.ttf</file>
+  </qresource>
 </RCC>
