@@ -85,7 +85,7 @@ jobs:
           fi
 
           VERSION=$(version AppVersionStrSmall)
-          RELEASED=$(gh release list --exclude-pre-releases --repo "$GITHUB_REPOSITORY" --json tagName --jq "map(select(.tagName == \"v$VERSION\")) | length")
+          RELEASED=$(gh release list --exclude-pre-releases --repo "$GITHUB_REPOSITORY" --json tagName --jq "map(select(.tagName == \"v$VERSION\" or (.tagName | startswith(\"v$VERSION-\")))) | length")
           if [ "$EVENT" = "schedule" ] && [ "$RELEASED" != "0" ]; then
             echo "$VERSION is already released, nothing to do."
             echo "build=false" >> "$GITHUB_OUTPUT"
@@ -151,6 +151,7 @@ jobs:
     env:
       COMMIT: ${{ needs.sync.outputs.commit }}
       VERSION: ${{ needs.sync.outputs.version }}
+      FORK_VERSION: ${{ needs.sync.outputs.fork_version }}
     steps:
       - name: Clone.
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -164,13 +165,12 @@ jobs:
           path: release
           merge-multiple: true
 
-      # Only one stable release is kept. The old ones are deleted when all the
-      # new files are already uploaded to a draft.
+      # The earlier releases stay. Installed apps take updates from the latest.
       - name: Publish the release.
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: .github/scripts/publish_release.sh "$VERSION" "$COMMIT" release/*
+        run: .github/scripts/publish_release.sh "$VERSION" "$FORK_VERSION" "$COMMIT" release/*
 
       - name: Move dev to the released version.
         run: |

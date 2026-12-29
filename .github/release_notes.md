@@ -1,4 +1,4 @@
-Telegram Desktop {version}, 64-bit Windows.
+Version {fork_version} of this fork, based on Telegram Desktop {version}, for 64-bit Windows.
 
 ### Changes in this build
 
