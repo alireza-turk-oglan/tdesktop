@@ -397,16 +397,10 @@ PRIVATE
     boxes/connection_box.h
     boxes/contacts_box.cpp
     boxes/contacts_box.h
-    boxes/copy_text_part_box.cpp
-    boxes/copy_text_part_box.h
     boxes/create_poll_box.cpp
     boxes/create_poll_box.h
     boxes/delete_messages_box.cpp
     boxes/delete_messages_box.h
-    boxes/delete_own_messages_box.cpp
-    boxes/delete_own_messages_box.h
-    boxes/find_by_id_box.cpp
-    boxes/find_by_id_box.h
     boxes/dictionaries_manager.cpp
     boxes/dictionaries_manager.h
     boxes/download_path_box.cpp
@@ -443,12 +437,6 @@ PRIVATE
     boxes/max_invite_box.h
     boxes/message_video_edit.cpp
     boxes/message_video_edit.h
-    boxes/member_info_box.cpp
-    boxes/member_info_box.h
-    boxes/message_json_box.cpp
-    boxes/message_json_box.h
-    boxes/message_shot_box.cpp
-    boxes/message_shot_box.h
     boxes/moderate_messages_box.cpp
     boxes/moderate_messages_box.h
     boxes/music_attach_box.cpp
@@ -713,8 +701,6 @@ PRIVATE
     chat_helpers/spellchecker_common.h
     chat_helpers/spellchecker_locale_ids.cpp
     chat_helpers/spellchecker_locale_ids.h
-    chat_helpers/sticker_clipboard.cpp
-    chat_helpers/sticker_clipboard.h
     chat_helpers/sticker_pack_undo.cpp
     chat_helpers/sticker_pack_undo.h
     chat_helpers/stickers_dice_pack.cpp
@@ -979,10 +965,6 @@ PRIVATE
     data/data_message_reactions.cpp
     data/data_message_reactions.h
     data/data_msg_id.h
-    data/data_message_api_fields.cpp
-    data/data_message_api_fields.h
-    data/data_own_phone.cpp
-    data/data_own_phone.h
     data/data_paid_send.cpp
     data/data_paid_send.h
     data/data_pending_messages.cpp
@@ -1570,8 +1552,6 @@ PRIVATE
     history/history_item_helpers.h
     history/history_item_reply_markup.cpp
     history/history_item_reply_markup.h
-    history/history_item_saving.cpp
-    history/history_item_saving.h
     history/history_item_text.cpp
     history/history_item_text.h
     history/history_item_transcription.cpp
@@ -2056,22 +2036,12 @@ PRIVATE
     media/view/media_view_playback_sponsored.h
     media/view/media_view_video_stream.cpp
     media/view/media_view_video_stream.h
-    media/gif_writer.cpp
-    media/gif_writer.h
     media/system_media_controls_manager.h
     media/system_media_controls_manager.cpp
-    menu/menu_account_details.cpp
-    menu/menu_account_details.h
-    menu/menu_chat_details.cpp
-    menu/menu_chat_details.h
     menu/menu_antispam_validator.cpp
     menu/menu_antispam_validator.h
-    menu/menu_details_list.cpp
-    menu/menu_details_list.h
     menu/menu_dock.cpp
     menu/menu_dock.h
-    menu/menu_emoji_ids.cpp
-    menu/menu_emoji_ids.h
     menu/menu_emoji_status.cpp
     menu/menu_emoji_status.h
     menu/menu_item_download_files.cpp
@@ -2080,20 +2050,12 @@ PRIVATE
     menu/menu_item_rate_transcribe_session.h
     menu/menu_mark_as_read.cpp
     menu/menu_mark_as_read.h
-    menu/menu_message_details.cpp
-    menu/menu_message_details.h
-    menu/menu_save_as_gif.cpp
-    menu/menu_save_as_gif.h
-    menu/menu_search_selected.cpp
-    menu/menu_search_selected.h
     menu/menu_mute.cpp
     menu/menu_mute.h
     menu/menu_send.cpp
     menu/menu_send.h
     menu/menu_sponsored.cpp
     menu/menu_sponsored.h
-    menu/menu_submenu_placement.cpp
-    menu/menu_submenu_placement.h
     menu/menu_ttl_validator.cpp
     menu/menu_ttl_validator.h
     mtproto/config_loader.cpp
@@ -2374,8 +2336,6 @@ PRIVATE
     settings/settings_experimental.h
     settings/sections/settings_folders.cpp
     settings/sections/settings_folders.h
-    settings/sections/settings_fork.cpp
-    settings/sections/settings_fork.h
     settings/sections/settings_gift_market.cpp
     settings/sections/settings_gift_market.h
     settings/sections/settings_global_ttl.cpp
@@ -2501,8 +2461,6 @@ PRIVATE
     storage/storage_shared_media.h
     storage/storage_sparse_ids_list.cpp
     storage/storage_sparse_ids_list.h
-    storage/storage_transfer_limits.cpp
-    storage/storage_transfer_limits.h
     storage/storage_user_photos.cpp
     storage/storage_user_photos.h
     storage/streamed_file_downloader.cpp
@@ -3161,11 +3119,9 @@ PRIVATE
     tray_accounts_menu.h
     tray.cpp
     tray.h
-    turk_downloader/turk_downloader.cpp
-    turk_downloader/turk_downloader.h
-    turk_downloader/turk_downloader_page.cpp
-    turk_downloader/turk_downloader_page.h
 )
+
+include(cmake/fork_sources.cmake)
 
 if (APPLE)
     nice_target_sources(Telegram ${src_loc}

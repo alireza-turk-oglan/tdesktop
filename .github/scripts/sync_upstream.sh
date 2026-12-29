@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: sync_upstream.sh {tag}
 # Applies everything released in telegramdesktop/tdesktop up to {tag} on top
-# of HEAD as one commit, and checks it out. Nothing changes on a conflict.
+# of HEAD as one commit, and checks it out. Conflicts in lists of files are
+# resolved by resolve_conflicts.py, nothing changes on any other conflict.
 #
 # A squashed commit is used instead of a merge, and .github/workflows is
 # always kept as it is in the fork, because the Actions token is not allowed
@@ -12,7 +13,7 @@ TAG=$1
 UPSTREAM=${UPSTREAM:-https://github.com/telegramdesktop/tdesktop.git}
 WORKFLOWS=.github/workflows
 
-current=v$(sed -n 's/^AppVersionStr *//p' Telegram/build/version | tr -d '\r')
+current=v$(sed -n 's/^AppVersionStr  *//p' Telegram/build/version | tr -d '\r')
 git fetch --quiet --no-tags "$UPSTREAM" \
   "+refs/tags/$current:refs/upstream/current" \
   "+refs/tags/$TAG:refs/upstream/next"
@@ -36,12 +37,18 @@ with_fork_workflows() {
   git commit-tree "$tree" -m "$1"
 }
 
-if ! result=$(git merge-tree --write-tree --name-only --no-messages \
-    --merge-base="$(with_fork_workflows "$base")" \
+if ! result=$(git -c merge.conflictStyle=diff3 merge-tree --write-tree \
+    --name-only --no-messages --merge-base="$(with_fork_workflows "$base")" \
     HEAD "$(with_fork_workflows "$next")"); then
-  echo "Conflicts between the fork changes and $TAG:"
-  tail -n +2 <<< "$result"
-  exit 1
+  mapfile -t files < <(tail -n +2 <<< "$result")
+  if ! result=$("$(dirname "$0")/resolve_conflicts.py" \
+      "$(head -n 1 <<< "$result")" "${files[@]}"); then
+    echo "Conflicts between the fork changes and $TAG:"
+    echo "$result"
+    exit 1
+  fi
+  echo "Combined the lists of files in:"
+  printf '%s\n' "${files[@]}"
 fi
 
 commit=$(git commit-tree "$result" -p HEAD \
