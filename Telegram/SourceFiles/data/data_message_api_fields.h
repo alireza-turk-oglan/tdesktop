@@ -11,9 +11,16 @@ class HistoryItem;
 
 namespace Data {
 
+enum class ApiFieldType {
+	Plain,
+	Date,
+	Size,
+};
+
 struct ApiField {
 	QString name;
 	QString value; // Empty if only a bot itself can know the value.
+	ApiFieldType type = ApiFieldType::Plain;
 };
 
 // The names and the values as each of the two APIs gives them.
