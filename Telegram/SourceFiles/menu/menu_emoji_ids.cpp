@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "menu/menu_emoji_ids.h"
 
+#include "data/data_document.h"
 #include "data/data_groups.h"
 #include "data/data_session.h"
 #include "data/stickers/data_custom_emoji.h"
@@ -14,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item.h"
 #include "lang/lang_keys.h"
 #include "ui/fork_options.h"
+#include "ui/layers/show.h"
 #include "ui/text/text_entity.h"
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/popup_menu.h"
@@ -55,6 +57,15 @@ struct EmojiId {
 	return result;
 }
 
+[[nodiscard]] Fn<void()> CopyCallback(
+		std::shared_ptr<Ui::Show> show,
+		const QString &text) {
+	return [=] {
+		TextUtilities::SetClipboardText(TextForMimeData::Simple(text));
+		show->showToast(tr::lng_text_copied(tr::now));
+	};
+}
+
 } // namespace
 
 void AddCopyEmojiIdsAction(
@@ -69,10 +80,7 @@ void AddCopyEmojiIdsAction(
 		return;
 	}
 	const auto copy = [=](const QString &text) {
-		return [=] {
-			TextUtilities::SetClipboardText(TextForMimeData::Simple(text));
-			controller->showToast(tr::lng_text_copied(tr::now));
-		};
+		return CopyCallback(controller->uiShow(), text);
 	};
 	if (list.size() == 1) {
 		menu->addAction(
@@ -97,6 +105,20 @@ void AddCopyEmojiIdsAction(
 		tr::lng_message_details_copy_all(tr::now),
 		copy(all.join('\n')),
 		&st::menuIconCopy);
+}
+
+void AddCopyEmojiIdAction(
+		const Ui::Menu::MenuCallback &addAction,
+		std::shared_ptr<Ui::Show> show,
+		not_null<DocumentData*> document,
+		const style::icon *icon) {
+	if (!Fork::Enabled(Fork::Option::CopyEmojiId)) {
+		return;
+	}
+	addAction(
+		tr::lng_context_copy_emoji_id(tr::now),
+		CopyCallback(std::move(show), QString::number(document->id)),
+		icon);
 }
 
 } // namespace Menu

@@ -33,6 +33,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
 #include "mainwidget.h"
+#include "menu/menu_emoji_ids.h"
 #include "menu/menu_emoji_status.h"
 #include "settings/sections/settings_premium.h"
 #include "settings/sections/settings_stickers.h"
@@ -2108,6 +2109,11 @@ void EmojiListWidget::fillRecentMenu(
 				TextUtilities::SetClipboardText(data);
 			}, &st().icons.menuEmojiCopy);
 		}
+		::Menu::AddCopyEmojiIdAction(
+			addAction,
+			_show,
+			document,
+			&st().icons.menuEmojiCopy);
 		if (recent && setId && _features.openStickerSets) {
 			addAction(
 				tr::lng_emoji_view_pack(tr::now),

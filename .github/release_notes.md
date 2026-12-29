@@ -5,7 +5,7 @@ Version {fork_version} of this fork, based on Telegram Desktop {version}, for 64
 - Numeric ID of users, groups and channels in the profile, click to copy.
 - Account details in the menu of a profile: the ID, usernames, Premium, data center of the photo, registration month and more, as far as Telegram sends them, also as JSON.
 - Member info in the menu of a message and of the members list: the role, dates of joining or promotion, who promoted or restricted the person and all the rights in the group or channel.
-- Copy emoji ID in the message menu copies the IDs of Premium emoji.
+- Copy emoji ID in the menu of a message, of the emoji panel and of a pack copies the IDs of Premium emoji.
 - The date of birth in profiles is shown in the Persian calendar too.
 - A mark for mutual contacts in the contacts list and in the profile.
 - Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Tg Settings. Days of the week in the lists are Persian too.
