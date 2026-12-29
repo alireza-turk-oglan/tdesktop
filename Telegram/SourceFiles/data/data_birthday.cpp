@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_birthday.h"
 
 #include "base/timer_rpl.h"
+#include "lang/lang_jalali.h"
 #include "lang/lang_keys.h"
 
 #include <QtCore/QDate>
@@ -37,6 +38,23 @@ namespace {
 
 [[nodiscard]] int Serialize(int day, int month, int year) {
 	return day + month * 100 + year * 10000;
+}
+
+[[nodiscard]] QString JalaliSuffix(Birthday date) {
+	if (!date || !Lang::JalaliCalendar()) {
+		return QString();
+	}
+	// Without the year it is the day of the birthday in this year.
+	const auto year = date.year();
+	const auto day = QDate(
+		year ? year : QDate::currentDate().year(),
+		date.month(),
+		date.day());
+	return !day.isValid()
+		? QString()
+		: (u" / "_q + (year
+			? Lang::JalaliDayOfMonthYear(day)
+			: Lang::JalaliDayOfMonth(day)));
 }
 
 } // namespace
@@ -70,6 +88,7 @@ int Birthday::year() const {
 }
 
 QString BirthdayText(Birthday date, bool fullMonth) {
+	const auto jalali = JalaliSuffix(date);
 	const auto wrapMonth = fullMonth
 		? Lang::MonthDay
 		: Lang::MonthSmall;
@@ -81,14 +100,14 @@ QString BirthdayText(Birthday date, bool fullMonth) {
 			lt_day,
 			QString::number(date.day()),
 			lt_year,
-			QString::number(year));
+			QString::number(year)) + jalali;
 	} else if (date) {
 		return tr::lng_month_day(
 			tr::now,
 			lt_month,
 			wrapMonth(date.month())(tr::now),
 			lt_day,
-			QString::number(date.day()));
+			QString::number(date.day())) + jalali;
 	}
 	return QString();
 }

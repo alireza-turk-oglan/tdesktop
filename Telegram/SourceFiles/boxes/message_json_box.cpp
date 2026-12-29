@@ -10,7 +10,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/event_filter.h"
 #include "data/data_channel.h"
 #include "data/data_message_api_fields.h"
+#include "data/data_own_phone.h"
 #include "data/data_session.h"
+#include "data/data_user.h"
 #include "history/history.h"
 #include "history/history_item.h"
 #include "history/history_item_saving.h"
@@ -39,9 +41,10 @@ struct State {
 	int width = 0;
 };
 
-[[nodiscard]] QString ToJson(const MTPMessage &message) {
+template <typename Object>
+[[nodiscard]] QString ToJson(const Object &object) {
 	auto buffer = mtpBuffer();
-	message.write(buffer);
+	object.write(buffer);
 	auto from = buffer.constData();
 	auto dump = MTP::details::DumpToTextBuffer();
 	dump.fullBytes = true;
@@ -165,6 +168,51 @@ void SetupResize(not_null<Ui::GenericBox*> box, not_null<State*> state) {
 	});
 }
 
+// Shows that the JSON is loading until the result is called with it.
+[[nodiscard]] Fn<void(QString)> SetupJson(
+		not_null<Ui::GenericBox*> box,
+		not_null<State*> state,
+		const tr::phrase<> &title,
+		const QString &about,
+		const tr::phrase<> &failed) {
+	state->width = LastWidth();
+	box->setTitle(title());
+	box->setWidth(st::boxWideWidth);
+	if (!about.isEmpty()) {
+		box->addRow(object_ptr<Ui::FlatLabel>(
+			box,
+			about,
+			st::messageJsonAbout));
+		box->addSkip(st::messageJsonAboutSkip);
+	}
+	const auto label = box->addRow(object_ptr<Ui::FlatLabel>(
+		box,
+		tr::lng_contacts_loading(tr::now),
+		st::messageJsonLabel));
+	label->setSelectable(true);
+	label->setBreakEverywhere(true);
+
+	SetupResize(box, state);
+
+	box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+
+	return [=](QString json) {
+		state->json = json;
+		if (json.isEmpty()) {
+			label->setText(failed(tr::now));
+			return;
+		}
+		label->setText(KeepIndent(json));
+		box->clearButtons();
+		box->addButton(tr::lng_message_json_copy(), [=] {
+			TextUtilities::SetClipboardText(
+				TextForMimeData::Simple(state->json));
+			box->uiShow()->showToast(tr::lng_text_copied(tr::now));
+		});
+		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+	};
+}
+
 } // namespace
 
 bool CanShowMessageJson(not_null<HistoryItem*> item) {
@@ -181,26 +229,12 @@ void MessageJsonBox(
 	const auto state = box->lifetime().make_state<State>(session);
 
 	const auto bot = (type == MessageJsonType::BotApi);
-	state->width = LastWidth();
-	box->setTitle(bot
-		? tr::lng_message_details_bot_json()
-		: tr::lng_message_details_json());
-	box->setWidth(st::boxWideWidth);
-	if (bot) {
-		box->addRow(object_ptr<Ui::FlatLabel>(
-			box,
-			tr::lng_message_json_bot_about(tr::now),
-			st::messageJsonAbout));
-		box->addSkip(st::messageJsonAboutSkip);
-	}
-	const auto label = box->addRow(object_ptr<Ui::FlatLabel>(
+	const auto show = SetupJson(
 		box,
-		tr::lng_contacts_loading(tr::now),
-		st::messageJsonLabel));
-	label->setSelectable(true);
-	label->setBreakEverywhere(true);
-
-	SetupResize(box, state);
+		state,
+		bot ? tr::lng_message_details_bot_json : tr::lng_message_details_json,
+		bot ? tr::lng_message_json_bot_about(tr::now) : QString(),
+		tr::lng_message_json_failed);
 
 	const auto convert = [=](const MTPMessage &message) {
 		if (!bot) {
@@ -210,22 +244,10 @@ void MessageJsonBox(
 		return item ? Data::BotApiJson(item, message) : QString();
 	};
 	const auto done = [=](const MTPmessages_Messages &result) {
-		state->json = FindJson(result, itemId.msg, convert);
-		if (state->json.isEmpty()) {
-			label->setText(tr::lng_message_json_failed(tr::now));
-			return;
-		}
-		label->setText(KeepIndent(state->json));
-		box->clearButtons();
-		box->addButton(tr::lng_message_json_copy(), [=] {
-			TextUtilities::SetClipboardText(
-				TextForMimeData::Simple(state->json));
-			box->uiShow()->showToast(tr::lng_text_copied(tr::now));
-		});
-		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+		show(FindJson(result, itemId.msg, convert));
 	};
 	const auto fail = [=] {
-		label->setText(tr::lng_message_json_failed(tr::now));
+		show(QString());
 	};
 	const auto ids = MTP_vector<MTPInputMessage>(
 		1,
@@ -241,6 +263,28 @@ void MessageJsonBox(
 			ids
 		)).done(done).fail(fail).send();
 	}
+}
 
-	box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+void AccountJsonBox(
+		not_null<Ui::GenericBox*> box,
+		not_null<Window::SessionController*> controller,
+		not_null<UserData*> user) {
+	const auto state = box->lifetime().make_state<State>(&user->session());
+	const auto show = SetupJson(
+		box,
+		state,
+		tr::lng_message_details_json,
+		QString(),
+		tr::lng_account_json_failed);
+	state->api.request(MTPusers_GetFullUser(
+		user->inputUser()
+	)).done([=](const MTPusers_UserFull &result) {
+		auto json = ToJson(result);
+		if (const auto phone = user->phone(); !phone.isEmpty()) {
+			json.replace(phone, Fork::PhoneWithoutDigits(phone));
+		}
+		show(json);
+	}).fail([=] {
+		show(QString());
+	}).send();
 }

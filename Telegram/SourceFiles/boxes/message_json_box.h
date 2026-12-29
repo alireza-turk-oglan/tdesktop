@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/layers/generic_box.h"
 
 class HistoryItem;
+class UserData;
 
 namespace Window {
 class SessionController;
@@ -29,3 +30,9 @@ void MessageJsonBox(
 	not_null<Window::SessionController*> controller,
 	FullMsgId itemId,
 	MessageJsonType type);
+
+// Requests the full information about the user from the server.
+void AccountJsonBox(
+	not_null<Ui::GenericBox*> box,
+	not_null<Window::SessionController*> controller,
+	not_null<UserData*> user);

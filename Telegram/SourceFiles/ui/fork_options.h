@@ -21,6 +21,7 @@ enum class Option {
 	TurkDownloader,
 	ForwardsCount,
 	PeerIds,
+	AccountDetails,
 	FindById,
 	MutualContacts,
 	HighQualityVoice,
