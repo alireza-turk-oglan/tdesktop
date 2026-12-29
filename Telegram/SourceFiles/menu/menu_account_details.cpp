@@ -69,9 +69,11 @@ namespace {
 	result.addYes(tr::lng_account_details_support, user->isSupport());
 	result.addYes(tr::lng_account_details_scam, user->isScam());
 	result.addYes(tr::lng_account_details_fake, user->isFake());
-	result.addYes(
-		tr::lng_account_details_unofficial,
-		user->unofficialSecurityRisk());
+	if (person && user->wasFullUpdated()) {
+		result.add(
+			tr::lng_account_details_unofficial,
+			FormatDetailsYesNo(user->unofficialSecurityRisk()));
+	}
 	result.add(
 		tr::lng_account_details_restriction,
 		user->computeUnavailableReason());
@@ -159,6 +161,44 @@ namespace {
 	return result;
 }
 
+// What the current user can do with the account.
+[[nodiscard]] Details CollectContacting(not_null<UserData*> user) {
+	auto result = Details();
+	if (!user->wasFullUpdated()) {
+		result.add(
+			tr::lng_account_details_messages,
+			tr::lng_contacts_loading(tr::now));
+		return result;
+	}
+	const auto allowed = [](bool value) {
+		return value
+			? tr::lng_account_details_allowed(tr::now)
+			: tr::lng_account_details_not_allowed(tr::now);
+	};
+	const auto stars = user->starsPerMessage();
+	result.add(tr::lng_account_details_messages, (stars > 0)
+		? tr::lng_account_details_for_stars(
+			tr::now,
+			lt_stars,
+			Lang::FormatCountDecimal(stars))
+		: user->requiresPremiumToWrite()
+		? tr::lng_account_details_needs_premium(tr::now)
+		: allowed(true));
+	result.add(
+		tr::lng_account_details_voice,
+		allowed(!(user->flags() & UserDataFlag::VoiceMessagesForbidden)));
+	result.add(
+		tr::lng_account_details_calls,
+		allowed(user->callsStatus() == UserData::CallsStatus::Enabled));
+	result.add(
+		tr::lng_account_details_read_time,
+		FormatDetailsYesNo(user->readDatesPrivate()));
+	result.add(
+		tr::lng_account_details_blocked,
+		FormatDetailsYesNo(user->isBlocked()));
+	return result;
+}
+
 } // namespace
 
 void FillAccountDetails(
@@ -184,6 +224,12 @@ void FillAccountDetails(
 		tr::lng_account_details_profile(tr::now),
 		st::menuIconInfo,
 		CollectProfile);
+	if (!user->isInaccessible() && !user->isBot() && !user->isSelf()) {
+		addSection(
+			tr::lng_account_details_contacting(tr::now),
+			st::menuIconPermissions,
+			CollectContacting);
+	}
 	menu->addSeparator();
 	menu->addAction(tr::lng_message_details_json(tr::now), [=] {
 		controller->show(Box(AccountJsonBox, controller, user));
