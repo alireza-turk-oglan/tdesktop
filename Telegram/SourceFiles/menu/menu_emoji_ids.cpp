@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "menu/menu_emoji_ids.h"
 
+#include "core/ui_integration.h"
 #include "data/data_document.h"
 #include "data/data_groups.h"
 #include "data/data_session.h"
@@ -18,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/layers/show.h"
 #include "ui/text/text_entity.h"
 #include "ui/text/text_utilities.h"
+#include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/popup_menu.h"
 #include "window/window_session_controller.h"
 #include "styles/style_menu_icons.h"
@@ -25,32 +27,22 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Menu {
 namespace {
 
-struct EmojiId {
-	QString text; // The usual emoji that is shown without Premium.
-	QString id;
-};
-
-[[nodiscard]] std::vector<EmojiId> CollectEmojiIds(
+[[nodiscard]] std::vector<DocumentId> CollectEmojiIds(
 		not_null<HistoryItem*> item) {
-	auto result = std::vector<EmojiId>();
+	auto result = std::vector<DocumentId>();
 	const auto owner = &item->history()->owner();
 	for (const auto &id : owner->itemOrItsGroup(item)) {
 		const auto part = owner->message(id);
 		if (!part) {
 			continue;
 		}
-		const auto &text = part->originalText();
-		for (const auto &entity : text.entities) {
+		for (const auto &entity : part->originalText().entities) {
 			if (entity.type() != EntityType::CustomEmoji) {
 				continue;
 			}
-			const auto documentId = Data::ParseCustomEmojiData(entity.data());
-			const auto id = QString::number(documentId);
-			if (documentId && !ranges::contains(result, id, &EmojiId::id)) {
-				result.push_back({
-					text.text.mid(entity.offset(), entity.length()),
-					id,
-				});
+			const auto id = Data::ParseCustomEmojiData(entity.data());
+			if (id && !ranges::contains(result, id)) {
+				result.push_back(id);
 			}
 		}
 	}
@@ -85,7 +77,7 @@ void AddCopyEmojiIdsAction(
 	if (list.size() == 1) {
 		menu->addAction(
 			tr::lng_context_copy_emoji_id(tr::now),
-			copy(list.front().id),
+			copy(QString::number(list.front())),
 			&st::menuIconEmoji);
 		return;
 	}
@@ -96,8 +88,23 @@ void AddCopyEmojiIdsAction(
 			&st::menuIconEmoji),
 		st::popupMenuWithIcons);
 	auto all = QStringList();
-	for (const auto &[text, id] : list) {
-		submenu->addAction(text + '\t' + id, copy(id), &st::menuIconCopy);
+	for (const auto documentId : list) {
+		const auto id = QString::number(documentId);
+		auto action = base::make_unique_q<Ui::Menu::Action>(
+			submenu->menu(),
+			submenu->st().menu,
+			id,
+			copy(id),
+			&st::menuIconCopy,
+			&st::menuIconCopy);
+		action->setMarkedText(
+			Data::SingleCustomEmoji(documentId),
+			id,
+			Core::TextContext({
+				.session = &item->history()->session(),
+				.repaint = [raw = action.get()] { raw->update(); },
+			}));
+		submenu->addAction(std::move(action));
 		all.push_back(id);
 	}
 	submenu->addSeparator();
