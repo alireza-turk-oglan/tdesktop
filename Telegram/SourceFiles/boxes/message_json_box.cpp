@@ -249,14 +249,13 @@ void MessageJsonBox(
 		tr::lng_message_json_failed);
 
 	const auto convert = [=](const MTPMessage &message) {
-		if (!bot) {
-			return ToJson(message);
-		}
 		const auto item = session->data().message(itemId);
 		return item ? Data::BotApiJson(item, message) : QString();
 	};
 	const auto done = [=](const MTPmessages_Messages &result) {
-		show(FindJson(result, itemId.msg, convert));
+		show(bot
+			? FindJson(result, itemId.msg, convert)
+			: HideOwnPhone(ToJson(result), session->user()));
 	};
 	const auto fail = [=] {
 		show(QString());

@@ -106,8 +106,7 @@ template <typename Object>
 [[nodiscard]] std::optional<Member> FromChat(
 		const MTPChatFull &full,
 		not_null<ChatData*> chat,
-		not_null<UserData*> user,
-		QString &json) {
+		not_null<UserData*> user) {
 	if (full.type() != mtpc_chatFull) {
 		return std::nullopt;
 	}
@@ -123,7 +122,6 @@ template <typename Object>
 		if (id != peerToUser(user->id)) {
 			continue;
 		}
-		json = ToJson(participant);
 		auto result = Member();
 		participant.match([&](const MTPDchatParticipantCreator &data) {
 			result.type = Type::Creator;
@@ -498,7 +496,7 @@ void MemberInfoBox(
 		info->loading = !peer->isBroadcast();
 		info->responses.emplace_back((peer->isChannel()
 			? u"channels.getParticipant"_q
-			: u"messages.getFullChat (participant)"_q), json);
+			: u"messages.getFullChat"_q), json);
 		refresh();
 		box->clearButtons();
 		box->addButton(tr::lng_message_json_copy(), [=] {
@@ -538,9 +536,7 @@ void MemberInfoBox(
 			const auto &data = result.data();
 			peer->owner().processUsers(data.vusers());
 			peer->owner().processChats(data.vchats());
-			auto json = QString();
-			auto member = FromChat(data.vfull_chat(), chat, user, json);
-			show(std::move(member), json);
+			show(FromChat(data.vfull_chat(), chat, user), ToJson(result));
 		}).fail(fail).send();
 	}
 }
