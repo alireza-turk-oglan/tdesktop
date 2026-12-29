@@ -230,6 +230,22 @@ void BottomRounded::paintEvent(QPaintEvent *e) {
 	};
 }
 
+// The menu can be smaller than the preview, that would be cut in this case.
+void ExpandWindowFor(not_null<QWidget*> window, QSize size) {
+	const auto expanded = window->size().expandedTo(size);
+	if (!window->isWindow() || expanded == window->size()) {
+		return;
+	}
+	auto geometry = QRect(window->pos(), expanded);
+	if (const auto screen = window->screen()) {
+		const auto available = screen->availableGeometry();
+		const auto over = geometry.bottomRight() - available.bottomRight();
+		geometry.translate(-std::max(over.x(), 0), -std::max(over.y(), 0));
+	}
+	window->setFixedSize(expanded);
+	window->setGeometry(geometry);
+}
+
 EffectPreview::EffectPreview(
 	not_null<QWidget*> parent,
 	std::shared_ptr<ChatHelpers::Show> show,
@@ -382,6 +398,7 @@ void EffectPreview::setupGeometry(QPoint position) {
 	_bottom->resizeToWidth(_inner.width());
 	const auto size = _inner.marginsAdded(extend).size()
 		+ QSize(0, _bottom->height());
+	ExpandWindowFor(parent, size);
 	const auto left = std::max(
 		std::min(
 			position.x() - size.width() / 2,

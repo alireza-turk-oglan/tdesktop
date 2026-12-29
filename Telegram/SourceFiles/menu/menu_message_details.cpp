@@ -41,7 +41,25 @@ namespace {
 struct Detail {
 	QString label;
 	QString value;
+	QString readable; // Shown instead of the value, if any.
 };
+
+[[nodiscard]] QString FormatDate(TimeId date) {
+	const auto parsed = base::unixtime::parse(date);
+	return langDateShort(parsed.date())
+		+ ' '
+		+ parsed.time().toString(u"HH:mm:ss"_q);
+}
+
+[[nodiscard]] QString FormatApiField(const Data::ApiField &field) {
+	switch (field.type) {
+	case Data::ApiFieldType::Date:
+		return FormatDate(field.value.toInt());
+	case Data::ApiFieldType::Size:
+		return Ui::FormatSizeText(field.value.toLongLong());
+	}
+	return QString();
+}
 
 class Details final {
 public:
@@ -51,8 +69,12 @@ public:
 		}
 	}
 	void add(std::vector<Data::ApiField> &&fields) {
-		for (auto &[name, value] : fields) {
-			_list.push_back({ std::move(name), std::move(value) });
+		for (const auto &field : fields) {
+			_list.push_back({
+				field.name,
+				field.value,
+				FormatApiField(field),
+			});
 		}
 	}
 	void addCount(const tr::phrase<> &label, int count) {
@@ -76,13 +98,6 @@ private:
 	std::vector<Detail> _list;
 
 };
-
-[[nodiscard]] QString FormatDate(TimeId date) {
-	const auto parsed = base::unixtime::parse(date);
-	return langDateShort(parsed.date())
-		+ ' '
-		+ parsed.time().toString(u"HH:mm:ss"_q);
-}
 
 [[nodiscard]] QString FormatUsername(not_null<PeerData*> peer) {
 	const auto username = peer->username();
@@ -297,7 +312,7 @@ void FillSubmenu(
 	};
 	const auto &font = menu->st().menu.itemStyle.font;
 	auto all = QStringList();
-	for (const auto &[label, value] : details.list()) {
+	for (const auto &[label, value, readable] : details.list()) {
 		if (value.isEmpty()) {
 			menu->addAction(
 				label + '\t' + tr::lng_message_details_bot_only(tr::now),
@@ -307,12 +322,15 @@ void FillSubmenu(
 		}
 		menu->addAction(
 			label + '\t' + font->elided(
-				value.simplified(),
+				readable.isEmpty() ? value.simplified() : readable,
 				st::messageDetailsValueWidth,
 				Qt::ElideMiddle),
 			copy(value),
 			&st::menuIconCopy);
-		all.push_back(label + u": "_q + value);
+		all.push_back(label
+			+ u": "_q
+			+ value
+			+ (readable.isEmpty() ? QString() : (u" ("_q + readable + ')')));
 	}
 	menu->addSeparator();
 	menu->addAction(

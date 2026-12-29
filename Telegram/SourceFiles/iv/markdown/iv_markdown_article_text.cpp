@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/emoji_config.h"
 #include "ui/integration.h"
 #include "ui/painter.h"
+#include "ui/readable_url.h"
 
 #include "styles/style_iv.h"
 
@@ -206,7 +207,7 @@ QString PreparedLinkClickHandler::url() const {
 }
 
 QString PreparedLinkClickHandler::copyToClipboardText() const {
-	return CopyTextForLink(_link);
+	return Ui::WithReadableUrls(CopyTextForLink(_link));
 }
 
 QString PreparedLinkClickHandler::copyToClipboardContextItemText() const {

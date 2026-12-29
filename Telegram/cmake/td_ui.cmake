@@ -789,6 +789,8 @@ PRIVATE
     ui/peer/color_sample.h
     ui/power_saving.cpp
     ui/power_saving.h
+    ui/readable_url.cpp
+    ui/readable_url.h
     ui/vertical_list.cpp
     ui/vertical_list.h
     ui/unread_badge_paint.cpp

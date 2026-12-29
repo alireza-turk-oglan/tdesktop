@@ -140,6 +140,18 @@ void BuildMenus(SectionBuilder &builder) {
 		{ u"find"_q });
 	AddToggle(
 		builder,
+		u"fork/copy_sticker"_q,
+		tr::lng_context_copy_sticker(),
+		Option::CopySticker,
+		{ u"paste"_q });
+	AddToggle(
+		builder,
+		u"fork/save_as_gif"_q,
+		tr::lng_context_save_as_gif(),
+		Option::SaveAsGif,
+		{ u"animation"_q, u"download"_q });
+	AddToggle(
+		builder,
 		u"fork/message_shot"_q,
 		tr::lng_context_message_shot(),
 		Option::MessageShot,

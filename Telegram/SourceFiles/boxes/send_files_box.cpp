@@ -67,6 +67,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/popup_menu.h"
 #include "ui/widgets/scroll_area.h"
 #include "ui/painter.h"
+#include "ui/readable_url.h"
 #include "ui/ui_utility.h"
 #include "ui/vertical_list.h"
 #include "window/window_controller.h"
@@ -2473,7 +2474,8 @@ void SendFilesBox::setupCaption() {
 		if (action == Ui::InputField::MimeAction::Check) {
 			return CanAddFiles(data);
 		} else if (action == Ui::InputField::MimeAction::Insert) {
-			return addFiles(data);
+			return addFiles(data)
+				|| Ui::PasteWithReadableUrls(_caption.data(), data);
 		}
 		Unexpected("action in MimeData hook.");
 	});

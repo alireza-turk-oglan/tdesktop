@@ -39,6 +39,8 @@ struct CalendarDate {
 [[nodiscard]] QString CalendarMonth(int month);
 [[nodiscard]] QString CalendarMonthYear(QDate date);
 [[nodiscard]] int CalendarFirstDayOfWeek(); // 1..7
+[[nodiscard]] QString CalendarWeekday(QDate date);
+[[nodiscard]] QString CalendarWeekdayShort(int index); // 1..7
 
 } // namespace Lang
 

@@ -28,6 +28,16 @@ Toggle OptionSearchSelected({
 	.name = "Search selected text",
 	.defaultValue = true,
 });
+Toggle OptionCopySticker({
+	.id = "fork-copy-sticker",
+	.name = "Copy Sticker",
+	.defaultValue = true,
+});
+Toggle OptionSaveAsGif({
+	.id = "fork-save-as-gif",
+	.name = "Save as .gif",
+	.defaultValue = true,
+});
 Toggle OptionMessageShot({
 	.id = "fork-message-shot",
 	.name = "Shot",
@@ -93,6 +103,8 @@ Toggle OptionStrangerLinks({
 	case Option::HidePhones: return OptionHidePhones;
 	case Option::CopyTextPart: return OptionCopyTextPart;
 	case Option::SearchSelected: return OptionSearchSelected;
+	case Option::CopySticker: return OptionCopySticker;
+	case Option::SaveAsGif: return OptionSaveAsGif;
 	case Option::MessageShot: return OptionMessageShot;
 	case Option::MessageDetails: return OptionMessageDetails;
 	case Option::MessagesFrom: return OptionMessagesFrom;

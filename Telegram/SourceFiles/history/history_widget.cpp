@@ -48,6 +48,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/field_autocomplete.h"
 #include "chat_helpers/message_field.h"
 #include "chat_helpers/rich_paste_toast.h"
+#include "chat_helpers/sticker_clipboard.h"
 #include "chat_helpers/tabbed_panel.h"
 #include "chat_helpers/tabbed_section.h"
 #include "chat_helpers/tabbed_selector.h"
@@ -666,6 +667,14 @@ HistoryWidget::HistoryWidget(
 	_field->setMimeDataHook(WrappedMessageFieldMimeHook([=](
 			not_null<const QMimeData*> data,
 			Ui::InputField::MimeAction action) {
+		if (const auto sticker = _editMsgId
+			? nullptr
+			: ChatHelpers::StickerFromMimeData(&session(), data)) {
+			if (action == Ui::InputField::MimeAction::Insert) {
+				fileChosen({ .document = sticker });
+			}
+			return true;
+		}
 		const auto pasteResult = Ui::CheckLargeTextPaste(
 			&session(),
 			_field,

@@ -680,6 +680,8 @@ PRIVATE
     chat_helpers/spellchecker_common.h
     chat_helpers/spellchecker_locale_ids.cpp
     chat_helpers/spellchecker_locale_ids.h
+    chat_helpers/sticker_clipboard.cpp
+    chat_helpers/sticker_clipboard.h
     chat_helpers/stickers_dice_pack.cpp
     chat_helpers/stickers_dice_pack.h
     chat_helpers/stickers_emoji_pack.cpp
@@ -1928,6 +1930,8 @@ PRIVATE
     media/view/media_view_playback_sponsored.h
     media/view/media_view_video_stream.cpp
     media/view/media_view_video_stream.h
+    media/gif_writer.cpp
+    media/gif_writer.h
     media/system_media_controls_manager.h
     media/system_media_controls_manager.cpp
     menu/menu_antispam_validator.cpp
@@ -1944,6 +1948,8 @@ PRIVATE
     menu/menu_mark_as_read.h
     menu/menu_message_details.cpp
     menu/menu_message_details.h
+    menu/menu_save_as_gif.cpp
+    menu/menu_save_as_gif.h
     menu/menu_search_selected.cpp
     menu/menu_search_selected.h
     menu/menu_mute.cpp

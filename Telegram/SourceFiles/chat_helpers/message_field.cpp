@@ -42,6 +42,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/wrap/vertical_layout.h"
 #include "ui/basic_click_handlers.h"
 #include "ui/power_saving.h"
+#include "ui/readable_url.h"
 #include "ui/rect.h"
 #include "ui/ui_utility.h"
 #include "ui/vertical_list.h"
@@ -1797,7 +1798,9 @@ Ui::InputField::MimeDataHook WrappedMessageFieldMimeHook(
 			field->textCursor().insertText(text);
 			return true;
 		}
-		return originalHook ? originalHook(data, action) : false;
+		return (originalHook && originalHook(data, action))
+			|| (action == Ui::InputField::MimeAction::Insert
+				&& Ui::PasteWithReadableUrls(field, data));
 	};
 }
 

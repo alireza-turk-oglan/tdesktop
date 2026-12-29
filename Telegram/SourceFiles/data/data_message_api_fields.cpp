@@ -43,6 +43,24 @@ public:
 			add(name, QString::number(value));
 		}
 	}
+	void addDate(const QString &name, TimeId value) {
+		if (value) {
+			_list.push_back({
+				name,
+				QString::number(value),
+				ApiFieldType::Date,
+			});
+		}
+	}
+	void addSize(const QString &name, int64 value) {
+		if (value) {
+			_list.push_back({
+				name,
+				QString::number(value),
+				ApiFieldType::Size,
+			});
+		}
+	}
 	void addUnknown(const QString &name) {
 		_list.push_back({ name });
 	}
@@ -155,7 +173,7 @@ void AddBotApiForward(
 	} else {
 		return;
 	}
-	fields.addNumber(u"forward_origin.date"_q, forwarded->originalDate);
+	fields.addDate(u"forward_origin.date"_q, forwarded->originalDate);
 }
 
 class JsonObject final {
@@ -667,8 +685,8 @@ std::vector<ApiField> TelegramApiFields(not_null<HistoryItem*> item) {
 	if (!item->isPost()) {
 		result.add(u"from_id"_q, TelegramApiPeer(item->from()));
 	}
-	result.addNumber(u"date"_q, item->date());
-	result.addNumber(u"edit_date"_q, EditDate(item));
+	result.addDate(u"date"_q, item->date());
+	result.addDate(u"edit_date"_q, EditDate(item));
 	result.addNumber(u"grouped_id"_q, GroupedId(item));
 	const auto topicId = TopicId(item);
 	const auto replyToId = ReplyToId(item);
@@ -693,7 +711,7 @@ std::vector<ApiField> TelegramApiFields(not_null<HistoryItem*> item) {
 		result.addNumber(
 			u"fwd_from.channel_post"_q,
 			forwarded->originalId.bare);
-		result.addNumber(u"fwd_from.date"_q, forwarded->originalDate);
+		result.addDate(u"fwd_from.date"_q, forwarded->originalDate);
 	}
 	const auto media = item->media();
 	if (const auto photo = media ? media->photo() : nullptr) {
@@ -701,7 +719,7 @@ std::vector<ApiField> TelegramApiFields(not_null<HistoryItem*> item) {
 	} else if (const auto document = media ? media->document() : nullptr) {
 		result.addNumber(u"document.id"_q, int64(document->id));
 		result.add(u"document.mime_type"_q, document->mimeString());
-		result.addNumber(u"document.size"_q, document->size);
+		result.addSize(u"document.size"_q, document->size);
 	}
 	return result.take();
 }
@@ -725,8 +743,8 @@ std::vector<ApiField> BotApiFields(not_null<HistoryItem*> item) {
 	result.add(
 		from->isUser() ? u"from.id"_q : u"sender_chat.id"_q,
 		BotApiPeerId(from));
-	result.addNumber(u"date"_q, item->date());
-	result.addNumber(u"edit_date"_q, EditDate(item));
+	result.addDate(u"date"_q, item->date());
+	result.addDate(u"edit_date"_q, EditDate(item));
 	result.addNumber(u"media_group_id"_q, GroupedId(item));
 	result.addNumber(
 		u"reply_to_message.message_id"_q,
@@ -741,7 +759,7 @@ std::vector<ApiField> BotApiFields(not_null<HistoryItem*> item) {
 	if (const auto document = media ? media->document() : nullptr) {
 		const auto type = BotApiDocumentType(document);
 		result.add(type + u".mime_type"_q, document->mimeString());
-		result.addNumber(type + u".file_size"_q, document->size);
+		result.addSize(type + u".file_size"_q, document->size);
 	}
 	return result.take();
 }

@@ -4,9 +4,12 @@ Version {fork_version} of this fork, based on Telegram Desktop {version}, for 64
 
 - Numeric ID of users, groups and channels in the profile, click to copy.
 - A mark for mutual contacts in the contacts list and in the profile.
-- Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Tg Settings.
+- Persian (Jalali) calendar for dates and the time in Iran, can be turned off in Tg Settings. Days of the week in the lists are Persian too.
+- Links with Persian addresses are copied and pasted with readable letters.
 - Copy part of text: opens a message, caption or formatted message in a window to copy any part of it, with English digits.
 - Search selected text in the message menu finds it in the same chat.
+- Copy Sticker in the message menu, then Ctrl+V in any chat sends the sticker.
+- Save as .gif in the message menu saves a GIF as a real .gif file.
 - English, link and username lines in rich messages that start in Persian are aligned to the left.
 - Shot: a picture of the selected messages.
 - Tg Downloader: saves all the selected media at once and sends it as one ZIP.

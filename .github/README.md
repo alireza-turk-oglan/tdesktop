@@ -16,6 +16,8 @@ Most of these can be turned on and off in **Tg Settings** in the main menu.
 - **Mutual contacts.** A ⇄ mark in the contacts list and in the profile shows who has you in their contacts too.
 - **Persian (Jalali) calendar.** Dates in chats, the chats list, last seen and the calendar are Persian, such as `2 Dey` and `1405/10/02`. Times are shown as in Iran too. It is on by default. To turn it off, use **Persian (Jalali) calendar** in **Tg Settings** and restart the app.
 - **Copy part of text.** Right-click a message and choose it to open the text in a window, select any part and copy it. Works for messages, captions and formatted messages. Persian and Arabic digits become English ones. It isn't available where saving and copying are restricted.
+- **Copy Sticker.** Right-click a sticker and choose it, then press `Ctrl+V` in any chat of the same account. The sticker is sent right away.
+- **Save as .gif.** Telegram keeps GIFs as videos. This saves one as a real `.gif` file, up to 640 pixels on the longer side.
 - **Search selected text.** Select a part of a message, right-click it and choose **Search selected text** to find it in the same chat.
 - **Left-aligned English lines.** In rich messages that start in Persian, the lines in English, links and usernames are aligned to the left.
 - **Shot.** Makes one picture of a message or of several selected ones, with switches for the background, dates, reactions and the badge next to the name. It isn't available where saving and copying are restricted.
