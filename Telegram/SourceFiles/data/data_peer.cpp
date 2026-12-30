@@ -48,6 +48,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/storage_shared_media.h"
 #include "ui/chat/chat_style.h"
 #include "ui/empty_userpic.h"
+#include "ui/fork_export.h"
 #include "ui/ui_utility.h"
 #include "ui/unread_badge.h"
 #include "window/main_window.h" // Window::LogoNoMargin.
@@ -468,7 +469,7 @@ void PeerData::paintUserpic(
 	}
 	const auto size = context.size;
 	const auto cloud = userpicCloudImage(view);
-	const auto ratio = style::DevicePixelRatio();
+	const auto ratio = Fork::PaintRatio();
 	if (context.shape == Ui::PeerUserpicShape::Auto) {
 		context.shape = userpicShape();
 	}

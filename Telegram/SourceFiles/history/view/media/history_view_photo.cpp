@@ -37,6 +37,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/ripple_animation.h"
 #include "ui/effects/spoiler_mess.h"
 #include "ui/image/image.h"
+#include "ui/fork_export.h"
 #include "ui/grouped_layout.h"
 #include "ui/painter.h"
 #include "ui/rect.h"
@@ -59,7 +60,7 @@ using Data::PhotoSize;
 [[nodiscard]] double HostedInstantViewMediaPixelScale(
 		not_null<const Element*> parent) {
 	const auto runtime = parent->Get<InstantViewMediaRuntime>();
-	return runtime ? runtime->mediaPixelScale : 1.;
+	return runtime ? runtime->mediaPixelScale : Fork::ExportScale();
 }
 
 [[nodiscard]] QSize ScaledInstantViewMediaSize(QSize size, double scale) {
@@ -676,7 +677,7 @@ void Photo::validateImageCache(
 	}
 	_imageCache = Images::Round(
 		prepareImageCache(scaled),
-		MediaRoundingMask(rounding));
+		MediaRoundingMask(rounding, Fork::ExportScale()));
 	_imageCacheRounding = rounding;
 	_imageCacheBlurred = blurredValue;
 }
@@ -696,7 +697,7 @@ void Photo::validateSpoilerImageCache(
 	}
 	_spoiler->background = Images::Round(
 		prepareImageCacheWithLarge(scaled, nullptr),
-		MediaRoundingMask(rounding));
+		MediaRoundingMask(rounding, Fork::ExportScale()));
 	_spoiler->backgroundRounding = rounding;
 }
 
@@ -1174,7 +1175,7 @@ void Photo::validateGroupedCache(
 		{ .options = options, .outer = { width, height } });
 	auto rounded = Images::Round(
 		std::move(prepared),
-		MediaRoundingMask(rounding));
+		MediaRoundingMask(rounding, Fork::ExportScale()));
 	*cache = Ui::PixmapFromImage(std::move(rounded));
 }
 

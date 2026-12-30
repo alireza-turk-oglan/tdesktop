@@ -62,6 +62,18 @@ namespace {
 		: -1;
 }
 
+[[nodiscard]] const std::array<QImage, 4> &ScaledCornersMasks(
+		Ui::CachedCornerRadius radius,
+		float64 scale) {
+	static auto Cached = std::map<int, std::array<QImage, 4>>();
+	const auto value = int(base::SafeRound(
+		Ui::CachedCornerRadiusValue(radius) * scale));
+	const auto i = Cached.find(value);
+	return (i != end(Cached))
+		? i->second
+		: Cached.emplace(value, Images::CornersMask(value)).first->second;
+}
+
 } // namespace
 
 TimeId DurationForTimestampLinks(not_null<DocumentData*> document) {
@@ -681,15 +693,22 @@ bool Media::isRoundedInBubbleBottom() const {
 }
 
 Images::CornersMaskRef MediaRoundingMask(
-		std::optional<Ui::BubbleRounding> rounding) {
+		std::optional<Ui::BubbleRounding> rounding,
+		float64 scale) {
 	using Radius = Ui::CachedCornerRadius;
+	const auto masks = [&](Radius radius)
+	-> const std::array<QImage, 4> & {
+		return (scale == 1.)
+			? Ui::CachedCornersMasks(radius)
+			: ScaledCornersMasks(radius, scale);
+	};
 	if (!rounding) {
-		return Images::CornersMaskRef(Ui::CachedCornersMasks(Radius::Small));
+		return Images::CornersMaskRef(masks(Radius::Small));
 	}
 	using Corner = Ui::BubbleCornerRounding;
 	auto result = Images::CornersMaskRef();
-	const auto &small = Ui::CachedCornersMasks(Radius::BubbleSmall);
-	const auto &large = Ui::CachedCornersMasks(Radius::BubbleLarge);
+	const auto &small = masks(Radius::BubbleSmall);
+	const auto &large = masks(Radius::BubbleLarge);
 	for (auto i = 0; i != 4; ++i) {
 		switch ((*rounding)[i]) {
 		case Corner::Small: result.p[i] = &small[i]; break;

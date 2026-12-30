@@ -30,7 +30,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/path_shift_gradient.h"
 #include "ui/image/image.h"
 #include "ui/text/custom_emoji_instance.h"
+#include "ui/fork_export.h"
 #include "ui/power_saving.h"
+#include "ui/ui_utility.h"
 #include "window/window_session_controller.h"
 
 #include "styles/style_chat.h"
@@ -477,7 +479,15 @@ QPixmap Sticker::paintedPixmap(const PaintContext &context) const {
 		: (_parent->context() == Context::MediaEditor)
 		? _dataMedia->getStickerLargeNow()
 		: _dataMedia->getStickerLarge();
-	if (image) {
+	if (const auto from = image ? image : good; from && Fork::Exporting()) {
+		const auto exported = Fork::PaintRatio();
+		auto result = Images::Prepare(
+			from->original(),
+			useSize * exported,
+			{ .colored = colored });
+		result.setDevicePixelRatio(exported);
+		return Ui::PixmapFromImage(std::move(result));
+	} else if (image) {
 		return image->pix(useSize, { .colored = colored });
 	//
 	// Inline thumbnails can't have alpha channel.

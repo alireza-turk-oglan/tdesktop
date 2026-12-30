@@ -9,6 +9,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/invoke_queued.h"
 #include "core/file_utilities.h"
+#include "data/data_cloud_file.h"
+#include "data/data_document.h"
+#include "data/data_document_media.h"
+#include "data/data_file_origin.h"
+#include "data/data_message_reactions.h"
 #include "data/data_messages.h"
 #include "data/data_peer.h"
 #include "data/data_session.h"
@@ -24,12 +29,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/settings_common.h"
 #include "ui/chat/chat_style.h"
 #include "ui/chat/chat_theme.h"
+#include "ui/animated_icon.h"
 #include "ui/effects/path_shift_gradient.h"
 #include "ui/layers/generic_box.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/popup_menu.h"
 #include "ui/wrap/vertical_layout.h"
 #include "ui/empty_userpic.h"
+#include "ui/fork_export.h"
 #include "ui/fork_options.h"
 #include "ui/painter.h"
 #include "ui/userpic_view.h"
@@ -49,8 +56,10 @@ namespace {
 
 using HistoryView::Element;
 
-constexpr auto kExportRatio = 2;
+constexpr auto kExportWidth = 3840;
 constexpr auto kMaxImageSide = 32000; // QPainter breaks after 32767.
+constexpr auto kMaxBackgroundRatio = 4; // Its image has a limited size.
+constexpr auto kBigUserpicSize = 640;
 
 struct ShotOptions {
 	bool background = true;
@@ -58,6 +67,46 @@ struct ShotOptions {
 	bool reactions = true;
 	bool badge = true;
 };
+
+// The largest ratio that fits, but not more than it takes to get 4K width.
+// A multiple of the screen ratio, so that cached images scale evenly.
+[[nodiscard]] int ComputeExportRatio(QSize size) {
+	const auto step = style::DevicePixelRatio();
+	const auto fits = [&](int ratio) {
+		return std::max(size.width(), size.height()) * ratio <= kMaxImageSide;
+	};
+	auto result = step;
+	while (size.width() * result < kExportWidth && fits(result + step)) {
+		result += step;
+	}
+	return fits(result) ? result : fits(1) ? 1 : 0;
+}
+
+[[nodiscard]] ImageLocation BigUserpicLocation(not_null<PeerData*> peer) {
+	const auto location = peer->userpicLocation();
+	const auto file = std::get_if<StorageFileLocation>(
+		&location.file().data);
+	if (!file || file->type() != StorageFileLocation::Type::PeerPhoto) {
+		return ImageLocation();
+	}
+	const auto self = peer->session().userId();
+	return file->tl(self).match([&](
+			const MTPDinputPeerPhotoFileLocation &data) {
+		using Flag = MTPDinputPeerPhotoFileLocation::Flag;
+		return ImageLocation(
+			{ StorageFileLocation(
+				file->dcId(),
+				self,
+				MTP_inputPeerPhotoFileLocation(
+					MTP_flags(Flag::f_big),
+					data.vpeer(),
+					data.vphoto_id())) },
+			kBigUserpicSize,
+			kBigUserpicSize);
+	}, [](const auto &) {
+		return ImageLocation();
+	});
+}
 
 class ShotDelegate final : public HistoryView::DefaultElementDelegate {
 public:
@@ -119,6 +168,15 @@ private:
 		Ui::PeerUserpicView userpic;
 		int top = 0;
 	};
+	struct BigUserpic {
+		Data::CloudImage image;
+		std::shared_ptr<QImage> view;
+	};
+	struct BigReaction {
+		std::shared_ptr<Data::DocumentMedia> media;
+		bool wholeFrame = false;
+		QImage image;
+	};
 
 	void paintEvent(QPaintEvent *e) override;
 
@@ -129,7 +187,15 @@ private:
 	void scheduleRefresh(bool recreate);
 	void paintContent(QPainter &p, QRect clip);
 	void paintBackground(QPainter &p, QRect clip);
+	void paintViews(QPainter &p, QRect clip, bool userpics);
 	void paintUserpic(QPainter &p, Entry &entry);
+	[[nodiscard]] bool paintBigUserpic(
+		QPainter &p,
+		not_null<PeerData*> peer,
+		QRect rect);
+	void loadBigImages();
+	void loadBigUserpic(not_null<PeerData*> peer);
+	[[nodiscard]] QImage bigReaction(const QString &emoji);
 	[[nodiscard]] bool shows(not_null<const Element*> view) const;
 
 	const not_null<Main::Session*> _session;
@@ -139,6 +205,10 @@ private:
 	std::shared_ptr<Ui::ChatTheme> _theme;
 	std::unique_ptr<Ui::ChatTheme> _background;
 	std::vector<Entry> _entries;
+	base::flat_map<
+		not_null<PeerData*>,
+		std::unique_ptr<BigUserpic>> _bigUserpics;
+	base::flat_map<QString, BigReaction> _bigReactions;
 	bool _refreshScheduled = false;
 	bool _recreateScheduled = false;
 	rpl::event_stream<> _itemsRemoved;
@@ -271,7 +341,91 @@ void ShotPreview::createViews() {
 		}
 		previous = view;
 	}
+	loadBigImages();
 	layoutViews();
+}
+
+void ShotPreview::loadBigImages() {
+	const auto &reactions = _session->data().reactions().list(
+		Data::Reactions::Type::All);
+	for (const auto &entry : _entries) {
+		const auto view = entry.view.get();
+		if (view->isHidden()) {
+			continue;
+		} else if (const auto from = view->displayFrom()
+			; from && view->displayFromPhoto()) {
+			loadBigUserpic(from);
+		}
+		for (const auto &reaction : entry.item->reactions()) {
+			const auto emoji = reaction.id.emoji();
+			if (emoji.isEmpty() || _bigReactions.contains(emoji)) {
+				continue;
+			}
+			const auto i = ranges::find(
+				reactions,
+				reaction.id,
+				&Data::Reaction::id);
+			if (i == end(reactions)) {
+				continue;
+			}
+			const auto document = i->centerIcon
+				? not_null(i->centerIcon)
+				: i->selectAnimation;
+			auto media = document->createMediaView();
+			media->checkStickerLarge();
+			_bigReactions.emplace(emoji, BigReaction{
+				.media = std::move(media),
+				.wholeFrame = (i->centerIcon != nullptr),
+			});
+		}
+	}
+}
+
+void ShotPreview::loadBigUserpic(not_null<PeerData*> peer) {
+	if (_bigUserpics.contains(peer)) {
+		return;
+	}
+	const auto location = BigUserpicLocation(peer);
+	if (!location.valid()) {
+		return;
+	}
+	auto big = std::make_unique<BigUserpic>();
+	big->image.set(_session, ImageWithLocation{ .location = location });
+	big->view = big->image.createView();
+	big->image.load(_session, peer->userpicOrigin());
+	_bigUserpics.emplace(peer, std::move(big));
+}
+
+QImage ShotPreview::bigReaction(const QString &emoji) {
+	const auto i = _bigReactions.find(emoji);
+	if (i == end(_bigReactions)) {
+		return QImage();
+	}
+	auto &big = i->second;
+	const auto size = st::reactionInlineImage * Fork::PaintRatio();
+	if (big.image.width() == size) {
+		return big.image;
+	} else if (!big.media->loaded()) {
+		return QImage();
+	}
+	const auto inner = big.wholeFrame ? size : (size / 2);
+	const auto icon = Ui::MakeAnimatedIcon({
+		.generator = Data::DocumentIconFrameGenerator(big.media),
+		.sizeOverride = QSize(inner, inner) / style::DevicePixelRatio(),
+	});
+	const auto frame = icon->frame(QColor());
+	if (frame.isNull()) {
+		return QImage();
+	}
+	big.image = QImage(size, size, QImage::Format_ARGB32_Premultiplied);
+	big.image.fill(Qt::transparent);
+	{
+		auto p = QPainter(&big.image);
+		auto hq = PainterHighQualityEnabler(p);
+		const auto skip = (size - inner) / 2;
+		p.drawImage(QRect(skip, skip, inner, inner), frame);
+	}
+	return big.image;
 }
 
 void ShotPreview::layoutViews() {
@@ -314,10 +468,8 @@ void ShotPreview::paintEvent(QPaintEvent *e) {
 }
 
 QImage ShotPreview::render() {
-	const auto ratio = (height() * kExportRatio <= kMaxImageSide)
-		? kExportRatio
-		: 1;
-	if (_entries.empty() || height() * ratio > kMaxImageSide) {
+	const auto ratio = ComputeExportRatio(size());
+	if (_entries.empty() || !ratio) {
 		return QImage();
 	}
 	auto result = QImage(
@@ -328,10 +480,19 @@ QImage ShotPreview::render() {
 	}
 	result.setDevicePixelRatio(ratio);
 	result.fill(Qt::transparent);
+
+	const auto scope = Fork::ExportScope(ratio, [=](const QString &emoji) {
+		return bigReaction(emoji);
+	});
 	{
 		auto p = QPainter(&result);
 		auto hq = PainterHighQualityEnabler(p);
 		paintContent(p, rect());
+	}
+	if (Fork::Exporting()) {
+		Fork::RepaintExportEmoji(result, [=](QPainter &p) {
+			paintViews(p, rect(), false);
+		});
 	}
 	result.setDevicePixelRatio(1.);
 	return result;
@@ -341,6 +502,10 @@ void ShotPreview::paintContent(QPainter &p, QRect clip) {
 	if (_options.background) {
 		paintBackground(p, clip);
 	}
+	paintViews(p, clip, true);
+}
+
+void ShotPreview::paintViews(QPainter &p, QRect clip, bool userpics) {
 	auto context = _background->preparePaintContext(
 		_style.get(),
 		rect(),
@@ -363,13 +528,30 @@ void ShotPreview::paintContent(QPainter &p, QRect clip) {
 		if (const auto date = view->Get<HistoryView::DateBadge>()) {
 			date->paint(p, _style.get(), 0, width(), false);
 		}
-		paintUserpic(p, entry);
+		if (userpics) {
+			paintUserpic(p, entry);
+		}
 		p.translate(0, -entry.top);
 	}
 }
 
 void ShotPreview::paintBackground(QPainter &p, QRect clip) {
 	const auto tile = QSize(width(), st::messageShotTileHeight);
+	const auto scale = (Fork::Exporting() && !_theme->background().tile)
+		? std::max(
+			std::min(Fork::PaintRatio(), kMaxBackgroundRatio)
+				/ style::DevicePixelRatio(),
+			1)
+		: 1;
+
+	// A fresh theme prepares its image for the size of the first paint.
+	auto large = std::unique_ptr<Ui::ChatTheme>();
+	if (scale > 1) {
+		large = std::make_unique<Ui::ChatTheme>();
+		large->setBackground(base::duplicate(_theme->background()));
+		large->finishCreateOnMain();
+	}
+	const auto theme = large ? large.get() : _background.get();
 	const auto count = (height() + tile.height() - 1) / tile.height();
 	for (auto i = 0; i != count; ++i) {
 		const auto top = i * tile.height();
@@ -386,11 +568,12 @@ void ShotPreview::paintBackground(QPainter &p, QRect clip) {
 		} else {
 			p.translate(0, top);
 		}
+		p.scale(1. / scale, 1. / scale);
 		Window::SectionWidget::PaintBackground(
 			p,
-			_background.get(),
-			tile,
-			QRect(QPoint(), tile),
+			theme,
+			tile * scale,
+			QRect(QPoint(), tile * scale),
 			true);
 		p.restore();
 	}
@@ -404,7 +587,10 @@ void ShotPreview::paintUserpic(QPainter &p, Entry &entry) {
 	const auto size = st::msgPhotoSize;
 	const auto left = st::historyPhotoLeft;
 	const auto top = view->height() - view->marginBottom() - size;
-	if (const auto from = view->displayFrom()) {
+	const auto from = view->displayFrom();
+	if (from && paintBigUserpic(p, from, { left, top, size, size })) {
+		return;
+	} else if (from) {
 		from->paintUserpicLeft(p, entry.userpic, left, top, width(), size);
 	} else if (const auto info = entry.item->displayHiddenSenderInfo()) {
 		if (info->customUserpic.empty()) {
@@ -421,6 +607,27 @@ void ShotPreview::paintUserpic(QPainter &p, Entry &entry) {
 	}
 }
 
+bool ShotPreview::paintBigUserpic(
+		QPainter &p,
+		not_null<PeerData*> peer,
+		QRect rect) {
+	const auto i = Fork::Exporting()
+		? _bigUserpics.find(peer)
+		: end(_bigUserpics);
+	if (i == end(_bigUserpics) || i->second->view->isNull()) {
+		return false;
+	}
+	auto view = Ui::PeerUserpicView();
+	Ui::ValidateUserpicCache(
+		view,
+		i->second->view.get(),
+		nullptr,
+		rect.width() * Fork::PaintRatio(),
+		peer->userpicShape());
+	p.drawImage(rect, view.cached);
+	return true;
+}
+
 void SaveShot(
 		not_null<Ui::GenericBox*> box,
 		std::shared_ptr<Ui::Show> show,
@@ -433,11 +640,17 @@ void SaveShot(
 		crl::guard(box, [=](QString &&path) {
 			if (path.isEmpty()) {
 				return;
-			} else if (image.save(path, "PNG")) {
-				box->closeBox();
-			} else {
-				show->showToast(tr::lng_message_shot_failed(tr::now));
 			}
+			// Large images take seconds to compress.
+			box->closeBox();
+			crl::async([=] {
+				if (!image.save(path, "PNG")) {
+					crl::on_main([=] {
+						show->showToast(
+							tr::lng_message_shot_failed(tr::now));
+					});
+				}
+			});
 		}));
 }
 

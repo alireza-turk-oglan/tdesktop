@@ -11,6 +11,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/torn_edge.h"
 #include "ui/image/image_prepare.h"
 #include "ui/cached_round_corners.h"
+#include "ui/fork_export.h"
+#include "ui/painter.h"
 
 #include "styles/style_chat.h"
 #include "styles/style_chat_style.h"
@@ -240,6 +242,23 @@ void PaintPatternBubble(QPainter &p, const SimpleBubble &args) {
 			cache);
 	};
 	const auto fillCorner = [&](int x, int y, int index, Corner size) {
+		if (Fork::Exporting()) {
+			const auto radius = (size == Corner::Large)
+				? BubbleRadiusLarge()
+				: BubbleRadiusSmall();
+			const auto ratio = Fork::PaintRatio();
+			auto mask = Images::CornersMask(
+				radius * ratio / style::DevicePixelRatio())[index];
+			mask.setDevicePixelRatio(ratio);
+			auto cache = QImage();
+			if (index >= Images::kBottomLeft) {
+				p.setOpacity(opacity * args.st->msgInShadow()->c.alphaF());
+				fillPattern(x, y + st::msgShadow, mask, cache);
+				p.setOpacity(opacity);
+			}
+			fillPattern(x, y, mask, cache);
+			return;
+		}
 		auto &corner = (size == Corner::Large)
 			? pattern->cornersLarge[index]
 			: pattern->cornersSmall[index];
@@ -284,8 +303,26 @@ void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 		auto &corners = (size == Corner::Large)
 			? st.msgBgCornersLarge
 			: st.msgBgCornersSmall;
+		if (Fork::Exporting()) {
+			const auto radius = (size == Corner::Large)
+				? BubbleRadiusLarge()
+				: BubbleRadiusSmall();
+			if (sh && index >= Images::kBottomLeft) {
+				const auto shift = st::msgShadow;
+				Fork::PaintExportCorner(p, x, y + shift, radius, index, *sh);
+			}
+			Fork::PaintExportCorner(p, x, y, radius, index, bg);
+			return;
+		}
 		p.drawPixmap(x, y, corners.p[index]);
 	}, [&](const QPoint &bottomPosition) {
+		if (Fork::Exporting()) {
+			auto hq = PainterHighQualityEnabler(p);
+			p.drawImage(
+				QRect(bottomPosition - tailShift, tail.size()),
+				tail.instance(bg->c, style::kScaleMax, true));
+			return tail.width();
+		}
 		tail.paint(p, bottomPosition - tailShift, args.outerWidth);
 		return tail.width();
 	});

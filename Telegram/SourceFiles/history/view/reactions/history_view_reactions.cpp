@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/reaction_fly_animation.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/text/text_custom_emoji.h"
+#include "ui/fork_export.h"
 #include "ui/painter.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
@@ -592,7 +593,13 @@ void InlineList::paint(
 					context,
 					textFg.color());
 			} else if (!button.image.isNull()) {
-				p.drawImage(image.topLeft(), button.image);
+				const auto large = Fork::ExportReactionImage(button.id.emoji());
+				if (large.isNull()) {
+					p.drawImage(image.topLeft(), button.image);
+				} else {
+					auto hq = PainterHighQualityEnabler(p);
+					p.drawImage(image, large);
+				}
 			}
 		}
 		if (animating) {
@@ -838,7 +845,8 @@ void InlineList::animate(
 void InlineList::resolveUserpicsImage(const Button &button) const {
 	const auto userpics = button.userpics.get();
 	if (!userpics
-		|| !NeedRegenerateUserpics(userpics->image, userpics->list)) {
+		|| (userpics->image.devicePixelRatio() == Fork::PaintRatio()
+			&& !NeedRegenerateUserpics(userpics->image, userpics->list))) {
 		return;
 	}
 	GenerateUserpicsInRow(

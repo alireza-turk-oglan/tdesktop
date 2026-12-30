@@ -477,6 +477,7 @@ protected:
 };
 
 [[nodiscard]] Images::CornersMaskRef MediaRoundingMask(
-	std::optional<Ui::BubbleRounding> rounding);
+	std::optional<Ui::BubbleRounding> rounding,
+	float64 scale = 1.);
 
 } // namespace HistoryView

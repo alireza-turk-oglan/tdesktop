@@ -17,6 +17,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "ui/chat/group_call_bar.h"
 #include "ui/chat/group_call_userpics.h"
+#include "ui/fork_export.h"
 #include "ui/painter.h"
 
 #include "styles/style_chat_helpers.h"
@@ -37,7 +38,7 @@ void GenerateUserpicsInRow(
 	const auto single = st.size;
 	const auto shift = st.shift;
 	const auto width = single + (limit - 1) * (single - shift);
-	const auto ratio = style::DevicePixelRatio();
+	const auto ratio = Fork::PaintRatio();
 	if (result.width() != width * ratio) {
 		result = QImage(
 			QSize(width, single) * ratio,

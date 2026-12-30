@@ -19,7 +19,7 @@ Version {fork_version} of this fork, based on Telegram Desktop {version}, for 64
 - Copy Sticker in the message menu, then Ctrl+V in any chat sends the sticker.
 - Save as .gif in the message menu saves a GIF as a real .gif file.
 - English, link and username lines in rich messages that start in Persian are aligned to the left.
-- Shot: a picture of the selected messages.
+- Shot: a picture of the selected messages, in 4K with sharp avatars, emoji and photos.
 - Tg Downloader: saves all the selected media at once and sends it as one ZIP.
 - Tg Downloader page in the main menu: the downloaded files and the queue, with filters by type and by chat. Add to Download Queue in the message menu adds files to it, and Download All on the page starts downloading them. The queue is kept after a restart.
 - Tg Downloader downloads the new version if a message is edited meanwhile, and retries failed files.

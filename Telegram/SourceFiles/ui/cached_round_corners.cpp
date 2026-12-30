@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "ui/chat/chat_style.h"
 #include "ui/image/image_prepare.h"
+#include "ui/fork_export.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 
@@ -110,6 +111,11 @@ void FillRoundRect(QPainter &p, int32 x, int32 y, int32 w, int32 h, style::color
 	};
 	const auto fillCorner = [&](int x, int y, int index) {
 		if (const auto &pix = corners.p[index]; !pix.isNull()) {
+			if (Fork::Exporting()) {
+				const auto radius = pix.width() / style::DevicePixelRatio();
+				Fork::PaintExportCorner(p, x, y, radius, index, bg);
+				return;
+			}
 			p.drawPixmap(x, y, pix);
 		}
 	};

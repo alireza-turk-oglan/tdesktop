@@ -54,6 +54,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/image/image.h"
 #include "ui/text/format_values.h"
 #include "ui/cached_round_corners.h"
+#include "ui/fork_export.h"
 #include "ui/grouped_layout.h"
 #include "ui/painter.h"
 #include "ui/rect.h"
@@ -90,7 +91,7 @@ using ::Media::ValidFrameSize;
 [[nodiscard]] double HostedInstantViewMediaPixelScale(
 		not_null<const Element*> parent) {
 	const auto runtime = parent->Get<InstantViewMediaRuntime>();
-	return runtime ? runtime->mediaPixelScale : 1.;
+	return runtime ? runtime->mediaPixelScale : Fork::ExportScale();
 }
 
 [[nodiscard]] QSize ScaledInstantViewMediaSize(QSize size, double scale) {
@@ -803,7 +804,7 @@ void Gif::draw(QPainter &p, const PaintContext &context) const {
 					request.outer);
 			}
 		} else {
-			request.rounding = MediaRoundingMask(rounding);
+			request.rounding = MediaRoundingMask(rounding, Fork::ExportScale());
 		}
 		if (!activeRoundPlaying && activeOwnPlaying->instance.playerLocked()) {
 			const auto freeze = [&] {
@@ -1426,7 +1427,7 @@ void Gif::validateThumbCache(
 	auto cache = prepareThumbCache(scaled);
 	_thumbCache = isEllipse
 		? Images::Circle(std::move(cache))
-		: Images::Round(std::move(cache), MediaRoundingMask(rounding));
+		: Images::Round(std::move(cache), MediaRoundingMask(rounding, Fork::ExportScale()));
 	_thumbCacheRounding = rounding;
 	_thumbCacheBlurred = blurred;
 	_thumbCacheEmpty = empty;
@@ -1532,7 +1533,7 @@ void Gif::validateSpoilerImageCache(
 			::Media::Streaming::ExpandDecision(),
 			nullptr,
 			blurred),
-		MediaRoundingMask(rounding));
+		MediaRoundingMask(rounding, Fork::ExportScale()));
 	_spoiler->backgroundRounding = rounding;
 }
 
@@ -2101,7 +2102,7 @@ void Gif::drawGrouped(
 		auto request = ::Media::Streaming::FrameRequest{
 			.resize = pixSize * ratio,
 			.outer = scaled * ratio,
-			.rounding = MediaRoundingMask(rounding),
+			.rounding = MediaRoundingMask(rounding, Fork::ExportScale()),
 		};
 		if (activeOwnPlaying->instance.playerLocked()) {
 			if (activeOwnPlaying->frozenFrame.isNull()) {
@@ -2531,7 +2532,7 @@ void Gif::validateGroupedCache(
 		{ .options = options, .outer = { width, height } });
 	auto rounded = Images::Round(
 		std::move(prepared),
-		MediaRoundingMask(rounding));
+		MediaRoundingMask(rounding, Fork::ExportScale()));
 	*cache = Ui::PixmapFromImage(std::move(rounded));
 }
 

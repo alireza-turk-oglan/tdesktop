@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/image/image_prepare.h" // ImageRoundRadius
 #include "ui/text/text_custom_emoji.h"
 #include "ui/color_contrast.h"
+#include "ui/fork_export.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 #include "wallet/wallet_card_angle.h"
@@ -1561,6 +1562,11 @@ void FillComplexOverlayRect(
 
 	const auto ratio = style::DevicePixelRatio();
 	const auto fillCorner = [&](int left, int top, int index) {
+		if (Fork::Exporting()) {
+			const auto radius = pix[index].width() / ratio;
+			Fork::PaintExportCorner(p, left, top, radius, index, color);
+			return;
+		}
 		p.drawPixmap(left, top, pix[index]);
 	};
 	const auto cornerSize = [&](int index) {
